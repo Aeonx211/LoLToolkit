@@ -15,8 +15,10 @@ from build_sim.effects import KEYSTONES, MINOR_RUNES, SHARDS
 from build_sim.kits import KITS
 from causal_analysis import analyze_match_id, analyze_puuid
 from causal_analysis.__main__ import QUEUES
-from data_layer import DataDragon, DataLayer, RiotApiError, load_settings
+from data_layer import DataDragon, DataLayer, RiotApiError, RiotClient, load_settings
+from data_layer.config import PLATFORM_TO_REGION
 from live_advisor import build_report, resolve_roster
+from replay_probe.__main__ import Lcu, find_lockfile
 
 STATIC = Path(__file__).resolve().parent / "static"
 EXAMPLES = Path(__file__).resolve().parent.parent / "build_sim" / "builds"
@@ -46,6 +48,7 @@ class App:
             "sim_run": self.run_sim,
             "sim_compare": self.run_compare,
             "sim_breakpoints": self.run_breakpoints,
+            "scan_replays": self.run_scan_replays,
         }.get(tool)
         if runner is None:
             raise ValueError(f"Unknown tool {tool!r}")
@@ -146,6 +149,58 @@ class App:
         base, rows = breakpoints(self.game, params["scenario"], candidates)
         return {"base": base, "rows": rows}
 
+    # --- replays ---------------------------------------------------------------------------------------------
+
+    def replays(self):
+        return self.layer.store.list_downloaded_replays()
+
+    def watch_replay(self, match_id):
+        game_id = match_id.split("_", 1)[-1]
+        lcu = Lcu(find_lockfile(None))
+        status, body = lcu.request("POST", f"/lol-replays/v1/rofls/{game_id}/watch", {"componentType": "replay-button"})
+        if status not in (200, 204):
+            raise LookupError(f"Client refused to launch the replay (HTTP {status}): {body}")
+
+    def run_scan_replays(self, params, job):
+        """Picks up .rofl files already on disk that weren't downloaded through replay_probe's own tracking
+        (older files, or ones downloaded before this table existed) and records what we can determine about
+        each: platform/game id from the filename, and win/KDA/riot_id for whichever participant is an account
+        we've already looked up elsewhere (Game Analysis, Live Advisor, or a prior replay_probe run)."""
+        try:
+            lcu = Lcu(find_lockfile(None))
+            status, folder = lcu.request("GET", "/lol-replays/v1/rofls/path")
+            if status != 200:
+                raise LookupError
+        except (LookupError, SystemExit):
+            folder = str(Path.home() / "Documents" / "League of Legends" / "Replays")
+        files = sorted(Path(folder).glob("*.rofl"))
+        existing = {r["match_id"] for r in self.layer.store.list_downloaded_replays(limit=10_000)}
+        api_key = load_settings().api_key
+        clients = {}
+        imported = 0
+        for f in files:
+            platform_raw, _, game_id = f.stem.partition("-")
+            platform = platform_raw.lower()
+            match_id = f"{platform_raw}_{game_id}"
+            if match_id in existing or platform not in PLATFORM_TO_REGION:
+                continue
+            client = clients.setdefault(platform, RiotClient(api_key, platform, PLATFORM_TO_REGION[platform]))
+            riot_id = win = kills = deaths = assists = None
+            try:
+                match = client.match(match_id)
+            except RiotApiError:
+                match = None
+            if match:
+                for p in match["info"]["participants"]:
+                    name = self.layer.store.account_name_by_puuid(p["puuid"])
+                    if name:
+                        riot_id, win, kills, deaths, assists = name, p.get("win"), p.get("kills"), p.get("deaths"), p.get("assists")
+                        break
+            self.layer.store.save_downloaded_replay(match_id, platform, riot_id, win, kills, deaths, assists, str(f))
+            imported += 1
+            job["progress"].append(f"Found {match_id} ({imported} new so far)")
+        return {"imported": imported, "total_files": len(files)}
+
     # --- metadata ------------------------------------------------------------------------------------------
 
     def champion_names(self):
@@ -209,6 +264,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, self.app.meta())
         if path == "/api/tuning":
             return self._send(200, tuning.describe())
+        if path == "/api/replays":
+            return self._send(200, self.app.replays())
         if path.startswith("/api/jobs/"):
             job = self.app.get_job(path.removeprefix("/api/jobs/"))
             if job is None:
@@ -236,8 +293,11 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/tuning/reset":
                 tuning.reset(body.get("keys"))
                 return self._send(200, tuning.describe())
+            if path == "/api/replays/watch":
+                self.app.watch_replay(str(body.get("match_id", "")).strip())
+                return self._send(200, {"ok": True})
             return self._send(404, {"error": "not found"})
-        except (ValueError, KeyError) as e:
+        except (ValueError, KeyError, LookupError) as e:
             return self._send(400, {"error": str(e.args[0]) if e.args else str(e)})
 
 

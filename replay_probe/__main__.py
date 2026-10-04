@@ -17,7 +17,7 @@ from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
-from data_layer import RiotClient, load_settings
+from data_layer import RiotClient, Store, load_settings
 from data_layer.config import PLATFORM_TO_REGION
 
 LOCKFILES = (
@@ -97,10 +97,12 @@ def main(argv=None):
     if not tag:
         sys.exit('Riot ID must look like "Name#TAG"')
     settings = load_settings()
+    store = Store(settings.db_path)
     client = RiotClient(settings.api_key, args.platform, PLATFORM_TO_REGION[args.platform])
     account = client.account_by_riot_id(name, tag)
     if not account:
         sys.exit(f"No account found for {args.riot_id}")
+    store.save_account(account["puuid"], account["gameName"], account["tagLine"])
     ids = client.match_ids(account["puuid"], count=args.n)
     print(f"{args.riot_id} ({args.platform}): {len(ids)} recent matches")
     if args.list_only:
@@ -116,6 +118,15 @@ def main(argv=None):
         print(f"{match_id}: {result}")
         if "watch" not in result and "already" not in result:
             print(f"    detail: {detail}")
+            continue
+        file_path = f"{path}/{match_id.split('_', 1)[0]}-{game_id}.rofl" if status == 200 else None
+        win = kills = deaths = assists = None
+        match = client.match(match_id)
+        if match:
+            p = next((p for p in match["info"]["participants"] if p["puuid"] == account["puuid"]), None)
+            if p:
+                win, kills, deaths, assists = p.get("win"), p.get("kills"), p.get("deaths"), p.get("assists")
+        store.save_downloaded_replay(match_id, args.platform, args.riot_id, win, kills, deaths, assists, file_path)
 
 
 if __name__ == "__main__":

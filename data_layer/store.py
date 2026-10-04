@@ -74,6 +74,18 @@ CREATE TABLE IF NOT EXISTS player_rollup (
     per_champion TEXT NOT NULL,
     updated_at REAL NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS downloaded_replays (
+    match_id TEXT PRIMARY KEY,
+    platform TEXT NOT NULL,
+    riot_id TEXT,
+    win INTEGER,
+    kills INTEGER,
+    deaths INTEGER,
+    assists INTEGER,
+    file_path TEXT,
+    downloaded_at REAL NOT NULL
+);
 """
 
 ACCOUNT_TTL_S = 7 * 24 * 3600
@@ -87,6 +99,12 @@ class Store:
         self._db.executescript(SCHEMA)
         if "position" not in {r[1] for r in self._db.execute("PRAGMA table_info(picks)")}:
             self._db.execute("ALTER TABLE picks ADD COLUMN position TEXT")  # picks saved before roles were tracked
+        riot_id_col = next((r for r in self._db.execute("PRAGMA table_info(downloaded_replays)") if r[1] == "riot_id"), None)
+        if riot_id_col and riot_id_col[3]:  # riot_id used to be NOT NULL; unidentified local files need it nullable
+            self._db.executescript("ALTER TABLE downloaded_replays RENAME TO downloaded_replays_old;")
+            self._db.executescript(SCHEMA)
+            self._db.execute("INSERT INTO downloaded_replays SELECT * FROM downloaded_replays_old")
+            self._db.execute("DROP TABLE downloaded_replays_old")
         self._lock = threading.RLock()
 
     def close(self):
@@ -245,6 +263,32 @@ class Store:
             "INSERT OR REPLACE INTO player_rollup VALUES (?, ?, ?, ?, ?, ?)",
             (puuid, games + sign, wins + sign * win, carried_wins + sign * carried_win, json.dumps(per), time.time()),
         )
+
+    def account_name_by_puuid(self, puuid):
+        # "Name#TAG" for a puuid already looked up via Game Analysis, Live Advisor or replay_probe; None otherwise.
+        with self._lock:
+            row = self._db.execute("SELECT game_name, tag_line FROM accounts WHERE puuid=?", (puuid,)).fetchone()
+        return f"{row[0]}#{row[1]}" if row else None
+
+    def save_downloaded_replay(self, match_id, platform, riot_id, win, kills, deaths, assists, file_path):
+        with self._lock, self._db:
+            self._db.execute(
+                "INSERT OR REPLACE INTO downloaded_replays VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (match_id, platform, riot_id, None if win is None else int(win), kills, deaths, assists,
+                 file_path, time.time()),
+            )
+
+    def list_downloaded_replays(self, limit=200):
+        with self._lock:
+            rows = self._db.execute(
+                "SELECT match_id, platform, riot_id, win, kills, deaths, assists, file_path, downloaded_at "
+                "FROM downloaded_replays ORDER BY downloaded_at DESC LIMIT ?", (limit,)
+            ).fetchall()
+        return [
+            {"match_id": r[0], "platform": r[1], "riot_id": r[2], "win": None if r[3] is None else bool(r[3]),
+             "kills": r[4], "deaths": r[5], "assists": r[6], "file_path": r[7], "downloaded_at": r[8]}
+            for r in rows
+        ]
 
     def get_rollup(self, puuid):
         with self._lock:
