@@ -19,7 +19,7 @@ def main():
     parser.add_argument("--window", type=int, default=30, help="minutes either side of the time (default 30)")
     args = parser.parse_args()
 
-    name, _, tag = args.riot_id.partition("#")
+    name, _, tag = (part.strip() for part in args.riot_id.partition("#"))
     local = timezone(timedelta(hours=args.utc_offset))
     target = datetime.fromisoformat(f"{args.date}T{args.time}").replace(tzinfo=local)
     lo, hi = target - timedelta(minutes=args.window), target + timedelta(minutes=args.window)
