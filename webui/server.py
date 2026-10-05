@@ -185,7 +185,7 @@ class App:
             if match_id in existing or platform not in PLATFORM_TO_REGION:
                 continue
             client = clients.setdefault(platform, RiotClient(api_key, platform, PLATFORM_TO_REGION[platform]))
-            riot_id = win = kills = deaths = assists = None
+            riot_id = champion = win = kills = deaths = assists = None
             try:
                 match = client.match(match_id)
             except RiotApiError:
@@ -194,9 +194,11 @@ class App:
                 for p in match["info"]["participants"]:
                     name = self.layer.store.account_name_by_puuid(p["puuid"])
                     if name:
-                        riot_id, win, kills, deaths, assists = name, p.get("win"), p.get("kills"), p.get("deaths"), p.get("assists")
+                        riot_id, champion = name, p.get("championName")
+                        win, kills, deaths, assists = p.get("win"), p.get("kills"), p.get("deaths"), p.get("assists")
                         break
-            self.layer.store.save_downloaded_replay(match_id, platform, riot_id, win, kills, deaths, assists, str(f))
+            self.layer.store.save_downloaded_replay(match_id, platform, riot_id, champion, win, kills, deaths,
+                                                      assists, str(f))
             imported += 1
             job["progress"].append(f"Found {match_id} ({imported} new so far)")
         return {"imported": imported, "total_files": len(files)}

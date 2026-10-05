@@ -120,13 +120,15 @@ def main(argv=None):
             print(f"    detail: {detail}")
             continue
         file_path = f"{path}/{match_id.split('_', 1)[0]}-{game_id}.rofl" if status == 200 else None
-        win = kills = deaths = assists = None
+        champion = win = kills = deaths = assists = None
         match = client.match(match_id)
         if match:
             p = next((p for p in match["info"]["participants"] if p["puuid"] == account["puuid"]), None)
             if p:
+                champion = p.get("championName")
                 win, kills, deaths, assists = p.get("win"), p.get("kills"), p.get("deaths"), p.get("assists")
-        store.save_downloaded_replay(match_id, args.platform, args.riot_id, win, kills, deaths, assists, file_path)
+        store.save_downloaded_replay(match_id, args.platform, args.riot_id, champion, win, kills, deaths, assists,
+                                      file_path)
 
 
 if __name__ == "__main__":

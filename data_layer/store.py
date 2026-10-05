@@ -79,6 +79,7 @@ CREATE TABLE IF NOT EXISTS downloaded_replays (
     match_id TEXT PRIMARY KEY,
     platform TEXT NOT NULL,
     riot_id TEXT,
+    champion_name TEXT,
     win INTEGER,
     kills INTEGER,
     deaths INTEGER,
@@ -99,12 +100,18 @@ class Store:
         self._db.executescript(SCHEMA)
         if "position" not in {r[1] for r in self._db.execute("PRAGMA table_info(picks)")}:
             self._db.execute("ALTER TABLE picks ADD COLUMN position TEXT")  # picks saved before roles were tracked
-        riot_id_col = next((r for r in self._db.execute("PRAGMA table_info(downloaded_replays)") if r[1] == "riot_id"), None)
-        if riot_id_col and riot_id_col[3]:  # riot_id used to be NOT NULL; unidentified local files need it nullable
+        dr_cols = {r[1]: r for r in self._db.execute("PRAGMA table_info(downloaded_replays)")}
+        if dr_cols.get("riot_id") and dr_cols["riot_id"][3]:  # riot_id used to be NOT NULL; unidentified files need it nullable
             self._db.executescript("ALTER TABLE downloaded_replays RENAME TO downloaded_replays_old;")
             self._db.executescript(SCHEMA)
-            self._db.execute("INSERT INTO downloaded_replays SELECT * FROM downloaded_replays_old")
+            self._db.execute(
+                "INSERT INTO downloaded_replays (match_id, platform, riot_id, win, kills, deaths, assists, "
+                "file_path, downloaded_at) SELECT * FROM downloaded_replays_old"
+            )
             self._db.execute("DROP TABLE downloaded_replays_old")
+            dr_cols = {r[1]: r for r in self._db.execute("PRAGMA table_info(downloaded_replays)")}
+        if "champion_name" not in dr_cols:  # added after downloaded_replays already existed for some installs
+            self._db.execute("ALTER TABLE downloaded_replays ADD COLUMN champion_name TEXT")
         self._lock = threading.RLock()
 
     def close(self):
@@ -270,23 +277,29 @@ class Store:
             row = self._db.execute("SELECT game_name, tag_line FROM accounts WHERE puuid=?", (puuid,)).fetchone()
         return f"{row[0]}#{row[1]}" if row else None
 
-    def save_downloaded_replay(self, match_id, platform, riot_id, win, kills, deaths, assists, file_path):
+    def save_downloaded_replay(self, match_id, platform, riot_id, champion_name, win, kills, deaths, assists, file_path):
+        # Named columns, not positional VALUES: champion_name was added later via ALTER TABLE, which appends new
+        # columns at the end of the physical row regardless of where SCHEMA lists them -- a bare VALUES(...) would
+        # silently write into the wrong column on any database that went through that migration.
         with self._lock, self._db:
             self._db.execute(
-                "INSERT OR REPLACE INTO downloaded_replays VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                (match_id, platform, riot_id, None if win is None else int(win), kills, deaths, assists,
-                 file_path, time.time()),
+                "INSERT OR REPLACE INTO downloaded_replays "
+                "(match_id, platform, riot_id, champion_name, win, kills, deaths, assists, file_path, downloaded_at) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (match_id, platform, riot_id, champion_name, None if win is None else int(win), kills, deaths,
+                 assists, file_path, time.time()),
             )
 
     def list_downloaded_replays(self, limit=200):
         with self._lock:
             rows = self._db.execute(
-                "SELECT match_id, platform, riot_id, win, kills, deaths, assists, file_path, downloaded_at "
-                "FROM downloaded_replays ORDER BY downloaded_at DESC LIMIT ?", (limit,)
+                "SELECT match_id, platform, riot_id, champion_name, win, kills, deaths, assists, file_path, "
+                "downloaded_at FROM downloaded_replays ORDER BY downloaded_at DESC LIMIT ?", (limit,)
             ).fetchall()
         return [
-            {"match_id": r[0], "platform": r[1], "riot_id": r[2], "win": None if r[3] is None else bool(r[3]),
-             "kills": r[4], "deaths": r[5], "assists": r[6], "file_path": r[7], "downloaded_at": r[8]}
+            {"match_id": r[0], "platform": r[1], "riot_id": r[2], "champion": r[3],
+             "win": None if r[4] is None else bool(r[4]), "kills": r[5], "deaths": r[6], "assists": r[7],
+             "file_path": r[8], "downloaded_at": r[9]}
             for r in rows
         ]
 

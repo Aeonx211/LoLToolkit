@@ -944,6 +944,7 @@ function renderReplays(rows) {
       h("td", null, r.match_id),
       h("td", { class: "muted" }, r.platform),
       h("td", { class: "muted" }, r.riot_id),
+      h("td", null, r.champion ? champName(r.champion) : null),
       h("td", { class: r.win == null ? "muted" : r.win ? "win-text" : "loss-text" },
         r.win == null ? "n/a" : r.win ? "Win" : "Loss"),
       h("td", { class: "num" }, kda),
@@ -952,7 +953,7 @@ function renderReplays(rows) {
   };
   out.replaceChildren(h("div", { class: "table-wrap" }, h("table", null,
     h("thead", null, h("tr", null,
-      h("th", null, "Match"), h("th", null, "Platform"), h("th", null, "Downloaded from"),
+      h("th", null, "Match"), h("th", null, "Platform"), h("th", null, "Downloaded from"), h("th", null, "Champion"),
       h("th", null, "Result"), h("th", { class: "num" }, "KDA"), h("th", null, "Downloaded"), h("th", null, ""))),
     h("tbody", null, rows.map(tr)))));
 }
