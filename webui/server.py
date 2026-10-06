@@ -114,15 +114,17 @@ class App:
         # Only uses what's stored, unless the user asked to load history (a slow one-time fetch per match).
         load = bool(params.get("load_history"))
         players = []
+        queue_id = result["queue_id"]
         for i, p in enumerate(result["players"], 1):
-            avg, games = self.layer.store.prior_impact(p["puuid"], result["game_start"], PREDICTION_DEPTH)
+            avg, games = self.layer.store.prior_impact(p["puuid"], result["game_start"], PREDICTION_DEPTH, queue_id)
             if load and games < PREDICTION_DEPTH:
                 job["progress"].append(f"Loading earlier games for {p['riot_id']} ({i}/{len(result['players'])})")
                 try:
-                    analyze_puuid(self.layer, p["puuid"], PREDICTION_DEPTH, end_time=result["game_start"] // 1000 - 1)
+                    analyze_puuid(self.layer, p["puuid"], PREDICTION_DEPTH, queue_id,
+                                   end_time=result["game_start"] // 1000 - 1)
                 except RiotApiError as e:
                     job["progress"].append(f"Couldn't load history for {p['riot_id']}: {e}")
-                avg, games = self.layer.store.prior_impact(p["puuid"], result["game_start"], PREDICTION_DEPTH)
+                avg, games = self.layer.store.prior_impact(p["puuid"], result["game_start"], PREDICTION_DEPTH, queue_id)
             players.append({**p, "predicted_impact": None if avg is None else {"value": round(avg, 2), "games": games}})
         return {**result, "players": players, "prediction_depth": PREDICTION_DEPTH}
 

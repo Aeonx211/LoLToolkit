@@ -209,13 +209,20 @@ class Store:
         with self._lock:
             return [row[0] for row in self._db.execute(sql, args).fetchall()]
 
-    def prior_impact(self, puuid, before_ms, limit=10):
-        """(average impact ratio, games) over the player's stored, analyzed games before a timestamp."""
+    def prior_impact(self, puuid, before_ms, limit=10, queue=None):
+        """(average impact ratio, games) over the player's stored, analyzed games before a timestamp.
+        Pass the match's queue_id to restrict the baseline to that queue type (recommended: impact norms
+        differ wildly between e.g. ARAM and ranked solo)."""
+        sql = ("SELECT i.impact_ratio FROM player_match_impact i JOIN matches m ON m.match_id = i.match_id "
+               "WHERE i.puuid = ? AND m.game_start < ? AND i.impact_ratio IS NOT NULL")
+        args = [puuid, before_ms]
+        if queue is not None:
+            sql += " AND m.queue_id = ?"
+            args.append(queue)
+        sql += " ORDER BY m.game_start DESC LIMIT ?"
+        args.append(limit)
         with self._lock:
-            rows = self._db.execute(
-                "SELECT i.impact_ratio FROM player_match_impact i JOIN matches m ON m.match_id = i.match_id "
-                "WHERE i.puuid = ? AND m.game_start < ? AND i.impact_ratio IS NOT NULL "
-                "ORDER BY m.game_start DESC LIMIT ?", (puuid, before_ms, limit)).fetchall()
+            rows = self._db.execute(sql, args).fetchall()
         return (sum(r[0] for r in rows) / len(rows), len(rows)) if rows else (None, 0)
 
     def recent_matches(self, limit=200):
