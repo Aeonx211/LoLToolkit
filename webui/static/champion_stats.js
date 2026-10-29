@@ -29,6 +29,14 @@ const csPaceKey = (mark) => (r) => {
   return gap == null ? [] : [gap > 0 ? "Ahead" : gap < 0 ? "Behind" : "Even"];
 };
 const one = (v) => (v == null || v === "" ? [] : [v]);
+// Which team took a first; rows cached before the field existed have no key rather than "Nobody".
+const csSideKey = (field) => (r) => (r[field] === undefined ? [] : [r[field] || "none"]);
+// Our–their kill count of a team objective, e.g. "2–1" grubs; ordered from our best split down.
+const csScore = (name) => (r) => (r.objectives?.[name] ? [r.objectives[name].join("–")] : []);
+const csScoreOrder = (a, b) => {
+  const [au, at] = a.key.split("–").map(Number), [bu, bt] = b.key.split("–").map(Number);
+  return (bu - bt) - (au - at) || bu - au;
+};
 const CS_LENGTH_ORDER = ["<25", "25–30", "30–35", "35+"];
 
 function csCuts(rows) {
@@ -58,8 +66,13 @@ function csCuts(rows) {
         { short: "Page", hideThin: true, wide: true }),
     cut("pace5", "pace", "Camp pace at 5:00", csPaceKey("5"), String, { short: "Pace 5:00" }),
     cut("pace10", "pace", "Camp pace at 10:00", csPaceKey("10"), String, { short: "Pace 10:00" }),
-    cut("dragon", "pace", "First dragon", (r) => [r.first_dragon || "none"], (k) => CS_SIDE[k], { short: "First dragon" }),
-    cut("herald", "pace", "First herald", (r) => [r.first_herald || "none"], (k) => CS_SIDE[k], { short: "First herald" }),
+    cut("blood", "objectives", "First blood", csSideKey("first_blood"), (k) => CS_SIDE[k]),
+    cut("tower", "objectives", "First tower", csSideKey("first_tower"), (k) => CS_SIDE[k]),
+    cut("dragon", "objectives", "First dragon", csSideKey("first_dragon"), (k) => CS_SIDE[k]),
+    cut("herald", "objectives", "First herald", csSideKey("first_herald"), (k) => CS_SIDE[k]),
+    cut("grubs", "objectives", "Void grubs (us–them)", csScore("grubs"), String, { short: "Grubs", order: csScoreOrder }),
+    cut("baron", "objectives", "First baron", csSideKey("first_baron"), (k) => CS_SIDE[k]),
+    cut("barons", "objectives", "Barons (us–them)", csScore("barons"), String, { short: "Barons", order: csScoreOrder }),
     cut("length", "length", "Game length (minutes)", (r) => one(r.length), String,
         { short: "Length", order: (a, b) => CS_LENGTH_ORDER.indexOf(a.key) - CS_LENGTH_ORDER.indexOf(b.key) }),
   );
@@ -67,7 +80,7 @@ function csCuts(rows) {
 }
 
 const CS_SECTIONS = [["matchups", "Matchups"], ["allies", "Allies"], ["builds", "Builds"], ["runes", "Runes"],
-                     ["pace", "Camp Pace"], ["length", "Game Length"]];
+                     ["pace", "Camp Pace"], ["objectives", "Objectives"], ["length", "Game Length"]];
 
 const csCut = (id) => csCuts(CS.data.rows).find((c) => c.id === id);
 const csMatches = (row, entry) => csCut(entry.cut).keys(row).includes(entry.key);
@@ -273,7 +286,28 @@ function csPaceTable(rows) {
         line("Enemy jungle CS taken", (r) => r.enemy_jungle_kills))));
 }
 
-const CS_EXTRAS = { builds: [csPaths], runes: [], pace: [csPaceTable] };
+// Average objectives per game by team, in all games / wins / losses.
+const CS_TEAM_OBJECTIVES = [["dragons", "Dragons"], ["grubs", "Void grubs"], ["heralds", "Heralds"],
+                            ["barons", "Barons"], ["towers", "Towers"], ["inhibitors", "Inhibitors"]];
+function csObjectiveTotals(rows) {
+  const have = rows.filter((r) => r.objectives?.dragons);
+  if (!have.length) return null;
+  const [wins, losses] = csSplit(have);
+  const side = (set, name, i) => csAvg(set, (r) => r.objectives[name]?.[i]);
+  return h("div", { class: "card cs-cut cs-wide" },
+    h("h3", null, "Objectives per game"),
+    h("p", { class: "muted" }, "Average taken by your team – the enemy team."),
+    h("table", { class: "cs-table static" },
+      h("thead", null, h("tr", null, ["", "All games", "Wins", "Losses"].map((t) => h("th", null, t)))),
+      h("tbody", null, CS_TEAM_OBJECTIVES.map(([name, label]) => h("tr", null, h("td", null, label),
+        [have, wins, losses].map((set) => {
+          const us = side(set, name, 0), them = side(set, name, 1);
+          return h("td", { class: us == null || us === them ? null : us > them ? "win-text" : "loss-text" },
+            `${csFmt(us, 1)} – ${csFmt(them, 1)}`);
+        }))))));
+}
+
+const CS_EXTRAS = { builds: [csPaths], runes: [], pace: [csPaceTable], objectives: [csObjectiveTotals] };
 const CS_EXTRAS_AFTER = { runes: [csRuneValues] };
 
 function csRender() {

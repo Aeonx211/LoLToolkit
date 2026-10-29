@@ -331,6 +331,48 @@ class CampPaceTests(unittest.TestCase):
         self.assertEqual((row["first_dragon"], row["first_herald"]), (None, None))
 
 
+def team_objectives(**kills_and_firsts):
+    """Match-V5 `objectives` for one team: name=(kills, first)."""
+    return {name: {"kills": kills, "first": first} for name, (kills, first) in kills_and_firsts.items()}
+
+
+class TeamObjectiveTests(unittest.TestCase):
+    def row(self, blue, red):
+        match, timeline = lillia_match()  # tracked player is on blue (100)
+        teams = match["info"]["teams"]
+        teams[0]["objectives"], teams[1]["objectives"] = blue, red
+        return game_row(match, timeline, ME)
+
+    def test_firsts_and_totals_from_our_side(self):
+        row = self.row(
+            team_objectives(champion=(30, False), tower=(8, True), baron=(2, True), dragon=(4, True),
+                            horde=(2, True), riftHerald=(0, False), inhibitor=(2, True), voidGator=(0, False)),
+            team_objectives(champion=(25, True), tower=(3, False), baron=(1, False), dragon=(1, False),
+                            horde=(1, False), riftHerald=(1, True), inhibitor=(0, False), voidGator=(0, False)))
+        self.assertEqual((row["first_blood"], row["first_tower"], row["first_baron"]), ("them", "us", "us"))
+        self.assertEqual(row["objectives"], {"dragons": [4, 1], "grubs": [2, 1], "heralds": [0, 1],
+                                             "barons": [2, 1], "towers": [8, 3], "inhibitors": [2, 0]})
+
+    def test_on_red_side(self):
+        match, timeline = lillia_match()
+        teams = match["info"]["teams"]
+        teams[0]["objectives"] = team_objectives(horde=(3, True), baron=(0, False))
+        teams[1]["objectives"] = team_objectives(horde=(0, False), baron=(1, True))
+        row = game_row(match, timeline, "puuid-7")
+        self.assertEqual(row["objectives"]["grubs"], [0, 3])
+        self.assertEqual(row["first_baron"], "us")
+
+    def test_nobody_took_baron(self):
+        row = self.row(team_objectives(baron=(0, False)), team_objectives(baron=(0, False)))
+        self.assertIsNone(row["first_baron"])
+        self.assertEqual(row["objectives"]["barons"], [0, 0])
+
+    def test_no_team_summary(self):
+        row = game_row(*lillia_match(), ME)
+        self.assertEqual((row["first_blood"], row["first_tower"], row["first_baron"]), (None, None, None))
+        self.assertEqual(row["objectives"], {})
+
+
 class FakeDragon:
     def items(self):
         return ITEMS
@@ -395,7 +437,8 @@ class ExportTests(unittest.TestCase):
         self.assertNotIn("function showTab", page)  # but not the rest of app.js
         self.assertNotIn(ME, page)  # puuid stripped
         embedded = json.loads(re.search(r"const CS_EXPORT = (.*);\n", page).group(1))
-        self.assertEqual([r["match_id"] for r in embedded["rows"]], ["NA1_0", "NA1_1", "NA1_2"])
+        self.assertEqual([r["match_id"] for r in embedded["players"][0]["rows"]], ["NA1_0", "NA1_1", "NA1_2"])
+        self.assertNotIn('name="player"', page)  # one player: no picker
 
     def test_script_close_tags_in_data_are_escaped(self):
         from champion_stats.export import build_html
@@ -427,6 +470,28 @@ class ExportTests(unittest.TestCase):
                 page = f.read()
         self.assertIn("2 Ranked Solo games", page)
         self.assertIn('"match_id":"NA1_1"', page)
+
+    def test_pool_folder_builds_one_page_with_a_player_picker(self):
+        import json
+        import os
+        import re
+        import tempfile
+
+        from champion_stats import export
+        with tempfile.TemporaryDirectory() as tmp:
+            for name, n in (("Aeoen#NA1", 2), ("Seiyan27#4926", 3)):
+                rows = [game_row(*lillia_match(f"NA1_{i}"), ME) for i in range(n)]
+                data = {"riot_id": name, "champion": "Lillia", "queue": "solo", "rows": rows, "names": {}}
+                export.save_snapshot(os.path.join(tmp, f"{name.split('#')[0]}.json"), data, {"Lillia": "Lillia"}, 0)
+            out = os.path.join(tmp, "out", "page.html")
+            os.mkdir(os.path.dirname(out))
+            export.main(["--from-data", tmp, "-o", out])
+            with open(out, encoding="utf-8") as f:
+                page = f.read()
+        self.assertIn('name="player"', page)
+        embedded = json.loads(re.search(r"const CS_EXPORT = (.*);\n", page).group(1))
+        self.assertEqual([(p["riot_id"], len(p["rows"])) for p in embedded["players"]],
+                         [("Aeoen#NA1", 2), ("Seiyan27#4926", 3)])
 
     def test_riot_id_and_champion_needed_without_snapshot(self):
         from champion_stats import export

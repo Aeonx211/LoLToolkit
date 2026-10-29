@@ -107,7 +107,36 @@
     "jungle_cs_10": 82,
     "enemy_jungle_kills": 26,
     "first_dragon": "them",
-    "first_herald": "them"
+    "first_herald": "them",
+    "first_blood": "us",
+    "first_tower": "them",
+    "first_baron": "them",
+    "objectives": {
+     "dragons": [
+      0,
+      5
+     ],
+     "grubs": [
+      3,
+      0
+     ],
+     "heralds": [
+      0,
+      1
+     ],
+     "barons": [
+      0,
+      2
+     ],
+     "towers": [
+      1,
+      10
+     ],
+     "inhibitors": [
+      0,
+      2
+     ]
+    }
    },
    {
     "match_id": "NA1_5665771979",
@@ -212,7 +241,36 @@
     "jungle_cs_10": 56,
     "enemy_jungle_kills": 14,
     "first_dragon": "them",
-    "first_herald": "them"
+    "first_herald": "them",
+    "first_blood": "them",
+    "first_tower": "them",
+    "first_baron": "them",
+    "objectives": {
+     "dragons": [
+      0,
+      3
+     ],
+     "grubs": [
+      3,
+      0
+     ],
+     "heralds": [
+      0,
+      1
+     ],
+     "barons": [
+      0,
+      1
+     ],
+     "towers": [
+      1,
+      11
+     ],
+     "inhibitors": [
+      0,
+      2
+     ]
+    }
    },
    {
     "match_id": "NA1_5665748022",
@@ -318,7 +376,36 @@
     "jungle_cs_10": 54,
     "enemy_jungle_kills": 10,
     "first_dragon": "them",
-    "first_herald": "them"
+    "first_herald": "them",
+    "first_blood": "them",
+    "first_tower": "them",
+    "first_baron": "them",
+    "objectives": {
+     "dragons": [
+      1,
+      4
+     ],
+     "grubs": [
+      0,
+      3
+     ],
+     "heralds": [
+      0,
+      1
+     ],
+     "barons": [
+      0,
+      1
+     ],
+     "towers": [
+      3,
+      11
+     ],
+     "inhibitors": [
+      0,
+      4
+     ]
+    }
    },
    {
     "match_id": "NA1_5665719995",
@@ -424,7 +511,36 @@
     "jungle_cs_10": 68,
     "enemy_jungle_kills": 17,
     "first_dragon": "them",
-    "first_herald": "us"
+    "first_herald": "us",
+    "first_blood": "them",
+    "first_tower": "them",
+    "first_baron": "us",
+    "objectives": {
+     "dragons": [
+      1,
+      2
+     ],
+     "grubs": [
+      0,
+      3
+     ],
+     "heralds": [
+      1,
+      0
+     ],
+     "barons": [
+      1,
+      0
+     ],
+     "towers": [
+      2,
+      8
+     ],
+     "inhibitors": [
+      0,
+      1
+     ]
+    }
    },
    {
     "match_id": "NA1_5665336411",
@@ -530,7 +646,36 @@
     "jungle_cs_10": 76,
     "enemy_jungle_kills": 10,
     "first_dragon": "them",
-    "first_herald": "us"
+    "first_herald": "us",
+    "first_blood": "us",
+    "first_tower": "them",
+    "first_baron": "us",
+    "objectives": {
+     "dragons": [
+      0,
+      4
+     ],
+     "grubs": [
+      2,
+      1
+     ],
+     "heralds": [
+      1,
+      0
+     ],
+     "barons": [
+      1,
+      0
+     ],
+     "towers": [
+      4,
+      9
+     ],
+     "inhibitors": [
+      0,
+      1
+     ]
+    }
    },
    {
     "match_id": "NA1_5665063795",
@@ -635,7 +780,36 @@
     "jungle_cs_10": 74,
     "enemy_jungle_kills": 8,
     "first_dragon": "them",
-    "first_herald": "us"
+    "first_herald": "us",
+    "first_blood": "them",
+    "first_tower": "them",
+    "first_baron": "them",
+    "objectives": {
+     "dragons": [
+      1,
+      2
+     ],
+     "grubs": [
+      3,
+      0
+     ],
+     "heralds": [
+      1,
+      0
+     ],
+     "barons": [
+      0,
+      1
+     ],
+     "towers": [
+      7,
+      4
+     ],
+     "inhibitors": [
+      1,
+      0
+     ]
+    }
    },
    {
     "match_id": "NA1_5665032418",
@@ -741,7 +915,36 @@
     "jungle_cs_10": 50,
     "enemy_jungle_kills": 46,
     "first_dragon": "us",
-    "first_herald": "them"
+    "first_herald": "them",
+    "first_blood": "us",
+    "first_tower": "us",
+    "first_baron": "us",
+    "objectives": {
+     "dragons": [
+      4,
+      0
+     ],
+     "grubs": [
+      0,
+      3
+     ],
+     "heralds": [
+      0,
+      1
+     ],
+     "barons": [
+      1,
+      0
+     ],
+     "towers": [
+      10,
+      3
+     ],
+     "inhibitors": [
+      2,
+      0
+     ]
+    }
    },
    {
     "match_id": "NA1_5664503238",
@@ -847,7 +1050,36 @@
     "jungle_cs_10": 72,
     "enemy_jungle_kills": 46,
     "first_dragon": "us",
-    "first_herald": "them"
+    "first_herald": "them",
+    "first_blood": "us",
+    "first_tower": "us",
+    "first_baron": null,
+    "objectives": {
+     "dragons": [
+      3,
+      1
+     ],
+     "grubs": [
+      3,
+      0
+     ],
+     "heralds": [
+      0,
+      0
+     ],
+     "barons": [
+      0,
+      0
+     ],
+     "towers": [
+      6,
+      4
+     ],
+     "inhibitors": [
+      0,
+      0
+     ]
+    }
    },
    {
     "match_id": "NA1_5664489189",
@@ -953,7 +1185,36 @@
     "jungle_cs_10": 80,
     "enemy_jungle_kills": 38,
     "first_dragon": "us",
-    "first_herald": "us"
+    "first_herald": "us",
+    "first_blood": "us",
+    "first_tower": "us",
+    "first_baron": "us",
+    "objectives": {
+     "dragons": [
+      4,
+      1
+     ],
+     "grubs": [
+      3,
+      0
+     ],
+     "heralds": [
+      1,
+      0
+     ],
+     "barons": [
+      2,
+      0
+     ],
+     "towers": [
+      10,
+      4
+     ],
+     "inhibitors": [
+      3,
+      1
+     ]
+    }
    },
    {
     "match_id": "NA1_5664455977",
@@ -1060,7 +1321,36 @@
     "jungle_cs_10": 72,
     "enemy_jungle_kills": 40,
     "first_dragon": "us",
-    "first_herald": "us"
+    "first_herald": "us",
+    "first_blood": "them",
+    "first_tower": "them",
+    "first_baron": "us",
+    "objectives": {
+     "dragons": [
+      5,
+      1
+     ],
+     "grubs": [
+      3,
+      0
+     ],
+     "heralds": [
+      1,
+      0
+     ],
+     "barons": [
+      2,
+      0
+     ],
+     "towers": [
+      11,
+      5
+     ],
+     "inhibitors": [
+      3,
+      0
+     ]
+    }
    },
    {
     "match_id": "NA1_5663634812",
@@ -1166,7 +1456,36 @@
     "jungle_cs_10": 72,
     "enemy_jungle_kills": 20,
     "first_dragon": "us",
-    "first_herald": "us"
+    "first_herald": "us",
+    "first_blood": "us",
+    "first_tower": "them",
+    "first_baron": "them",
+    "objectives": {
+     "dragons": [
+      3,
+      1
+     ],
+     "grubs": [
+      0,
+      3
+     ],
+     "heralds": [
+      1,
+      0
+     ],
+     "barons": [
+      0,
+      1
+     ],
+     "towers": [
+      3,
+      11
+     ],
+     "inhibitors": [
+      0,
+      2
+     ]
+    }
    },
    {
     "match_id": "NA1_5663576483",
@@ -1272,7 +1591,36 @@
     "jungle_cs_10": 68,
     "enemy_jungle_kills": 34,
     "first_dragon": "us",
-    "first_herald": "us"
+    "first_herald": "us",
+    "first_blood": "us",
+    "first_tower": "us",
+    "first_baron": "them",
+    "objectives": {
+     "dragons": [
+      3,
+      2
+     ],
+     "grubs": [
+      3,
+      0
+     ],
+     "heralds": [
+      1,
+      0
+     ],
+     "barons": [
+      0,
+      1
+     ],
+     "towers": [
+      10,
+      4
+     ],
+     "inhibitors": [
+      3,
+      0
+     ]
+    }
    },
    {
     "match_id": "NA1_5663362649",
@@ -1378,7 +1726,36 @@
     "jungle_cs_10": 64,
     "enemy_jungle_kills": 4,
     "first_dragon": "us",
-    "first_herald": "us"
+    "first_herald": "us",
+    "first_blood": "them",
+    "first_tower": "us",
+    "first_baron": "them",
+    "objectives": {
+     "dragons": [
+      2,
+      2
+     ],
+     "grubs": [
+      0,
+      3
+     ],
+     "heralds": [
+      1,
+      0
+     ],
+     "barons": [
+      0,
+      1
+     ],
+     "towers": [
+      4,
+      9
+     ],
+     "inhibitors": [
+      0,
+      2
+     ]
+    }
    },
    {
     "match_id": "NA1_5663343292",
@@ -1483,7 +1860,36 @@
     "jungle_cs_10": 76,
     "enemy_jungle_kills": 16,
     "first_dragon": "us",
-    "first_herald": "us"
+    "first_herald": "us",
+    "first_blood": "us",
+    "first_tower": "them",
+    "first_baron": "them",
+    "objectives": {
+     "dragons": [
+      2,
+      3
+     ],
+     "grubs": [
+      0,
+      3
+     ],
+     "heralds": [
+      1,
+      0
+     ],
+     "barons": [
+      0,
+      2
+     ],
+     "towers": [
+      4,
+      12
+     ],
+     "inhibitors": [
+      0,
+      4
+     ]
+    }
    },
    {
     "match_id": "NA1_5663317049",
@@ -1588,7 +1994,36 @@
     "jungle_cs_10": 64,
     "enemy_jungle_kills": 14,
     "first_dragon": "us",
-    "first_herald": "us"
+    "first_herald": "us",
+    "first_blood": "us",
+    "first_tower": "us",
+    "first_baron": null,
+    "objectives": {
+     "dragons": [
+      2,
+      0
+     ],
+     "grubs": [
+      2,
+      1
+     ],
+     "heralds": [
+      1,
+      0
+     ],
+     "barons": [
+      0,
+      0
+     ],
+     "towers": [
+      5,
+      0
+     ],
+     "inhibitors": [
+      0,
+      0
+     ]
+    }
    },
    {
     "match_id": "NA1_5661674773",
@@ -1693,7 +2128,36 @@
     "jungle_cs_10": 78,
     "enemy_jungle_kills": 14,
     "first_dragon": "us",
-    "first_herald": "us"
+    "first_herald": "us",
+    "first_blood": "them",
+    "first_tower": "us",
+    "first_baron": null,
+    "objectives": {
+     "dragons": [
+      3,
+      0
+     ],
+     "grubs": [
+      2,
+      1
+     ],
+     "heralds": [
+      1,
+      0
+     ],
+     "barons": [
+      0,
+      0
+     ],
+     "towers": [
+      4,
+      2
+     ],
+     "inhibitors": [
+      0,
+      0
+     ]
+    }
    },
    {
     "match_id": "NA1_5661631959",
@@ -1801,7 +2265,36 @@
     "jungle_cs_10": 60,
     "enemy_jungle_kills": 48,
     "first_dragon": "us",
-    "first_herald": "us"
+    "first_herald": "us",
+    "first_blood": "them",
+    "first_tower": "them",
+    "first_baron": "us",
+    "objectives": {
+     "dragons": [
+      5,
+      1
+     ],
+     "grubs": [
+      3,
+      0
+     ],
+     "heralds": [
+      1,
+      0
+     ],
+     "barons": [
+      3,
+      0
+     ],
+     "towers": [
+      10,
+      3
+     ],
+     "inhibitors": [
+      3,
+      0
+     ]
+    }
    },
    {
     "match_id": "NA1_5661309980",
@@ -1908,7 +2401,36 @@
     "jungle_cs_10": 52,
     "enemy_jungle_kills": 31,
     "first_dragon": "us",
-    "first_herald": "us"
+    "first_herald": "us",
+    "first_blood": "us",
+    "first_tower": "us",
+    "first_baron": "us",
+    "objectives": {
+     "dragons": [
+      4,
+      1
+     ],
+     "grubs": [
+      0,
+      3
+     ],
+     "heralds": [
+      1,
+      0
+     ],
+     "barons": [
+      1,
+      1
+     ],
+     "towers": [
+      10,
+      9
+     ],
+     "inhibitors": [
+      2,
+      2
+     ]
+    }
    },
    {
     "match_id": "NA1_5660820439",
@@ -2014,7 +2536,36 @@
     "jungle_cs_10": 75,
     "enemy_jungle_kills": 58,
     "first_dragon": "them",
-    "first_herald": "us"
+    "first_herald": "us",
+    "first_blood": "us",
+    "first_tower": "us",
+    "first_baron": "us",
+    "objectives": {
+     "dragons": [
+      3,
+      2
+     ],
+     "grubs": [
+      3,
+      0
+     ],
+     "heralds": [
+      1,
+      0
+     ],
+     "barons": [
+      2,
+      0
+     ],
+     "towers": [
+      11,
+      2
+     ],
+     "inhibitors": [
+      3,
+      0
+     ]
+    }
    },
    {
     "match_id": "NA1_5660800818",
@@ -2119,7 +2670,36 @@
     "jungle_cs_10": 70,
     "enemy_jungle_kills": 0,
     "first_dragon": "us",
-    "first_herald": "them"
+    "first_herald": "them",
+    "first_blood": "them",
+    "first_tower": "them",
+    "first_baron": "them",
+    "objectives": {
+     "dragons": [
+      3,
+      1
+     ],
+     "grubs": [
+      3,
+      0
+     ],
+     "heralds": [
+      0,
+      1
+     ],
+     "barons": [
+      0,
+      1
+     ],
+     "towers": [
+      3,
+      11
+     ],
+     "inhibitors": [
+      0,
+      2
+     ]
+    }
    },
    {
     "match_id": "NA1_5660781203",
@@ -2226,7 +2806,36 @@
     "jungle_cs_10": 48,
     "enemy_jungle_kills": 36,
     "first_dragon": "us",
-    "first_herald": "us"
+    "first_herald": "us",
+    "first_blood": "us",
+    "first_tower": "us",
+    "first_baron": "us",
+    "objectives": {
+     "dragons": [
+      4,
+      0
+     ],
+     "grubs": [
+      2,
+      1
+     ],
+     "heralds": [
+      1,
+      0
+     ],
+     "barons": [
+      2,
+      0
+     ],
+     "towers": [
+      11,
+      3
+     ],
+     "inhibitors": [
+      4,
+      0
+     ]
+    }
    },
    {
     "match_id": "NA1_5660287048",
@@ -2332,7 +2941,36 @@
     "jungle_cs_10": 58,
     "enemy_jungle_kills": 20,
     "first_dragon": "them",
-    "first_herald": "them"
+    "first_herald": "them",
+    "first_blood": "them",
+    "first_tower": "us",
+    "first_baron": "them",
+    "objectives": {
+     "dragons": [
+      3,
+      3
+     ],
+     "grubs": [
+      3,
+      0
+     ],
+     "heralds": [
+      0,
+      1
+     ],
+     "barons": [
+      0,
+      2
+     ],
+     "towers": [
+      9,
+      6
+     ],
+     "inhibitors": [
+      1,
+      1
+     ]
+    }
    },
    {
     "match_id": "NA1_5660266463",
@@ -2439,7 +3077,36 @@
     "jungle_cs_10": 64,
     "enemy_jungle_kills": 12,
     "first_dragon": "them",
-    "first_herald": "them"
+    "first_herald": "them",
+    "first_blood": "us",
+    "first_tower": "them",
+    "first_baron": "them",
+    "objectives": {
+     "dragons": [
+      2,
+      3
+     ],
+     "grubs": [
+      0,
+      3
+     ],
+     "heralds": [
+      0,
+      1
+     ],
+     "barons": [
+      0,
+      1
+     ],
+     "towers": [
+      7,
+      6
+     ],
+     "inhibitors": [
+      1,
+      0
+     ]
+    }
    },
    {
     "match_id": "NA1_5660181311",
@@ -2546,7 +3213,36 @@
     "jungle_cs_10": 66,
     "enemy_jungle_kills": 26,
     "first_dragon": "them",
-    "first_herald": "them"
+    "first_herald": "them",
+    "first_blood": "them",
+    "first_tower": "them",
+    "first_baron": "us",
+    "objectives": {
+     "dragons": [
+      2,
+      2
+     ],
+     "grubs": [
+      3,
+      0
+     ],
+     "heralds": [
+      0,
+      1
+     ],
+     "barons": [
+      1,
+      0
+     ],
+     "towers": [
+      7,
+      4
+     ],
+     "inhibitors": [
+      1,
+      0
+     ]
+    }
    },
    {
     "match_id": "NA1_5659899182",
@@ -2651,7 +3347,36 @@
     "jungle_cs_10": 67,
     "enemy_jungle_kills": 15,
     "first_dragon": "us",
-    "first_herald": "us"
+    "first_herald": "us",
+    "first_blood": "us",
+    "first_tower": "us",
+    "first_baron": "us",
+    "objectives": {
+     "dragons": [
+      4,
+      0
+     ],
+     "grubs": [
+      2,
+      1
+     ],
+     "heralds": [
+      1,
+      0
+     ],
+     "barons": [
+      1,
+      0
+     ],
+     "towers": [
+      11,
+      1
+     ],
+     "inhibitors": [
+      4,
+      0
+     ]
+    }
    },
    {
     "match_id": "NA1_5659865163",
@@ -2758,7 +3483,36 @@
     "jungle_cs_10": 68,
     "enemy_jungle_kills": 34,
     "first_dragon": "us",
-    "first_herald": "us"
+    "first_herald": "us",
+    "first_blood": "them",
+    "first_tower": "us",
+    "first_baron": "us",
+    "objectives": {
+     "dragons": [
+      3,
+      3
+     ],
+     "grubs": [
+      0,
+      3
+     ],
+     "heralds": [
+      1,
+      0
+     ],
+     "barons": [
+      1,
+      1
+     ],
+     "towers": [
+      7,
+      7
+     ],
+     "inhibitors": [
+      1,
+      2
+     ]
+    }
    },
    {
     "match_id": "NA1_5659844139",
@@ -2864,7 +3618,36 @@
     "jungle_cs_10": 65,
     "enemy_jungle_kills": 16,
     "first_dragon": "them",
-    "first_herald": "us"
+    "first_herald": "us",
+    "first_blood": "us",
+    "first_tower": "them",
+    "first_baron": "them",
+    "objectives": {
+     "dragons": [
+      0,
+      4
+     ],
+     "grubs": [
+      3,
+      0
+     ],
+     "heralds": [
+      1,
+      0
+     ],
+     "barons": [
+      0,
+      1
+     ],
+     "towers": [
+      3,
+      10
+     ],
+     "inhibitors": [
+      0,
+      1
+     ]
+    }
    },
    {
     "match_id": "NA1_5659700343",
@@ -2971,7 +3754,36 @@
     "jungle_cs_10": 68,
     "enemy_jungle_kills": 34,
     "first_dragon": "us",
-    "first_herald": "us"
+    "first_herald": "us",
+    "first_blood": "us",
+    "first_tower": "us",
+    "first_baron": "us",
+    "objectives": {
+     "dragons": [
+      4,
+      0
+     ],
+     "grubs": [
+      3,
+      0
+     ],
+     "heralds": [
+      1,
+      0
+     ],
+     "barons": [
+      1,
+      0
+     ],
+     "towers": [
+      10,
+      2
+     ],
+     "inhibitors": [
+      2,
+      0
+     ]
+    }
    },
    {
     "match_id": "NA1_5659680831",
@@ -3078,7 +3890,36 @@
     "jungle_cs_10": 58,
     "enemy_jungle_kills": 28,
     "first_dragon": "them",
-    "first_herald": "us"
+    "first_herald": "us",
+    "first_blood": "us",
+    "first_tower": "them",
+    "first_baron": "us",
+    "objectives": {
+     "dragons": [
+      3,
+      2
+     ],
+     "grubs": [
+      3,
+      0
+     ],
+     "heralds": [
+      1,
+      0
+     ],
+     "barons": [
+      1,
+      0
+     ],
+     "towers": [
+      9,
+      6
+     ],
+     "inhibitors": [
+      2,
+      1
+     ]
+    }
    },
    {
     "match_id": "NA1_5659108033",
@@ -3185,7 +4026,36 @@
     "jungle_cs_10": 60,
     "enemy_jungle_kills": 16,
     "first_dragon": "us",
-    "first_herald": "them"
+    "first_herald": "them",
+    "first_blood": "us",
+    "first_tower": "us",
+    "first_baron": "us",
+    "objectives": {
+     "dragons": [
+      5,
+      1
+     ],
+     "grubs": [
+      0,
+      3
+     ],
+     "heralds": [
+      0,
+      1
+     ],
+     "barons": [
+      1,
+      0
+     ],
+     "towers": [
+      14,
+      2
+     ],
+     "inhibitors": [
+      5,
+      0
+     ]
+    }
    },
    {
     "match_id": "NA1_5659095077",
@@ -3290,7 +4160,36 @@
     "jungle_cs_10": 68,
     "enemy_jungle_kills": 28,
     "first_dragon": "us",
-    "first_herald": "us"
+    "first_herald": "us",
+    "first_blood": "us",
+    "first_tower": "us",
+    "first_baron": null,
+    "objectives": {
+     "dragons": [
+      3,
+      0
+     ],
+     "grubs": [
+      3,
+      0
+     ],
+     "heralds": [
+      1,
+      0
+     ],
+     "barons": [
+      0,
+      0
+     ],
+     "towers": [
+      9,
+      0
+     ],
+     "inhibitors": [
+      1,
+      0
+     ]
+    }
    },
    {
     "match_id": "NA1_5659077800",
@@ -3395,7 +4294,36 @@
     "jungle_cs_10": 72,
     "enemy_jungle_kills": 23,
     "first_dragon": "us",
-    "first_herald": "us"
+    "first_herald": "us",
+    "first_blood": "us",
+    "first_tower": "us",
+    "first_baron": "them",
+    "objectives": {
+     "dragons": [
+      3,
+      2
+     ],
+     "grubs": [
+      3,
+      0
+     ],
+     "heralds": [
+      1,
+      0
+     ],
+     "barons": [
+      1,
+      1
+     ],
+     "towers": [
+      7,
+      7
+     ],
+     "inhibitors": [
+      1,
+      1
+     ]
+    }
    },
    {
     "match_id": "NA1_5659063822",
@@ -3500,7 +4428,36 @@
     "jungle_cs_10": 76,
     "enemy_jungle_kills": 24,
     "first_dragon": "us",
-    "first_herald": "us"
+    "first_herald": "us",
+    "first_blood": "us",
+    "first_tower": "us",
+    "first_baron": "us",
+    "objectives": {
+     "dragons": [
+      3,
+      0
+     ],
+     "grubs": [
+      3,
+      0
+     ],
+     "heralds": [
+      1,
+      0
+     ],
+     "barons": [
+      1,
+      0
+     ],
+     "towers": [
+      6,
+      2
+     ],
+     "inhibitors": [
+      0,
+      0
+     ]
+    }
    },
    {
     "match_id": "NA1_5659043971",
@@ -3607,7 +4564,36 @@
     "jungle_cs_10": 72,
     "enemy_jungle_kills": 36,
     "first_dragon": "us",
-    "first_herald": "them"
+    "first_herald": "them",
+    "first_blood": "us",
+    "first_tower": "them",
+    "first_baron": "them",
+    "objectives": {
+     "dragons": [
+      3,
+      2
+     ],
+     "grubs": [
+      3,
+      0
+     ],
+     "heralds": [
+      0,
+      1
+     ],
+     "barons": [
+      1,
+      1
+     ],
+     "towers": [
+      5,
+      9
+     ],
+     "inhibitors": [
+      0,
+      2
+     ]
+    }
    },
    {
     "match_id": "NA1_5659032766",
@@ -3712,7 +4698,36 @@
     "jungle_cs_10": 64,
     "enemy_jungle_kills": 8,
     "first_dragon": "them",
-    "first_herald": "us"
+    "first_herald": "us",
+    "first_blood": "them",
+    "first_tower": "them",
+    "first_baron": "them",
+    "objectives": {
+     "dragons": [
+      2,
+      3
+     ],
+     "grubs": [
+      3,
+      0
+     ],
+     "heralds": [
+      1,
+      0
+     ],
+     "barons": [
+      0,
+      1
+     ],
+     "towers": [
+      2,
+      9
+     ],
+     "inhibitors": [
+      0,
+      1
+     ]
+    }
    },
    {
     "match_id": "NA1_5659017847",
@@ -3820,7 +4835,36 @@
     "jungle_cs_10": 52,
     "enemy_jungle_kills": 13,
     "first_dragon": "them",
-    "first_herald": "them"
+    "first_herald": "them",
+    "first_blood": "them",
+    "first_tower": "them",
+    "first_baron": "us",
+    "objectives": {
+     "dragons": [
+      1,
+      4
+     ],
+     "grubs": [
+      0,
+      3
+     ],
+     "heralds": [
+      0,
+      1
+     ],
+     "barons": [
+      1,
+      1
+     ],
+     "towers": [
+      2,
+      13
+     ],
+     "inhibitors": [
+      0,
+      6
+     ]
+    }
    },
    {
     "match_id": "NA1_5657339586",
@@ -3926,7 +4970,36 @@
     "jungle_cs_10": 62,
     "enemy_jungle_kills": 14,
     "first_dragon": "us",
-    "first_herald": "us"
+    "first_herald": "us",
+    "first_blood": "us",
+    "first_tower": "us",
+    "first_baron": "us",
+    "objectives": {
+     "dragons": [
+      2,
+      3
+     ],
+     "grubs": [
+      3,
+      0
+     ],
+     "heralds": [
+      1,
+      0
+     ],
+     "barons": [
+      1,
+      1
+     ],
+     "towers": [
+      6,
+      10
+     ],
+     "inhibitors": [
+      0,
+      1
+     ]
+    }
    },
    {
     "match_id": "NA1_5657317051",
@@ -4032,7 +5105,36 @@
     "jungle_cs_10": 62,
     "enemy_jungle_kills": 14,
     "first_dragon": "us",
-    "first_herald": "us"
+    "first_herald": "us",
+    "first_blood": "them",
+    "first_tower": "us",
+    "first_baron": "us",
+    "objectives": {
+     "dragons": [
+      3,
+      2
+     ],
+     "grubs": [
+      1,
+      2
+     ],
+     "heralds": [
+      1,
+      0
+     ],
+     "barons": [
+      1,
+      1
+     ],
+     "towers": [
+      5,
+      9
+     ],
+     "inhibitors": [
+      0,
+      1
+     ]
+    }
    },
    {
     "match_id": "NA1_5657158748",
@@ -4138,7 +5240,36 @@
     "jungle_cs_10": 60,
     "enemy_jungle_kills": 20,
     "first_dragon": "us",
-    "first_herald": "them"
+    "first_herald": "them",
+    "first_blood": "us",
+    "first_tower": "us",
+    "first_baron": "us",
+    "objectives": {
+     "dragons": [
+      2,
+      4
+     ],
+     "grubs": [
+      1,
+      2
+     ],
+     "heralds": [
+      0,
+      1
+     ],
+     "barons": [
+      1,
+      1
+     ],
+     "towers": [
+      6,
+      10
+     ],
+     "inhibitors": [
+      1,
+      2
+     ]
+    }
    },
    {
     "match_id": "NA1_5657047819",
@@ -4243,7 +5374,36 @@
     "jungle_cs_10": 66,
     "enemy_jungle_kills": 6,
     "first_dragon": "us",
-    "first_herald": "us"
+    "first_herald": "us",
+    "first_blood": "us",
+    "first_tower": "them",
+    "first_baron": "them",
+    "objectives": {
+     "dragons": [
+      2,
+      2
+     ],
+     "grubs": [
+      0,
+      3
+     ],
+     "heralds": [
+      1,
+      0
+     ],
+     "barons": [
+      0,
+      1
+     ],
+     "towers": [
+      4,
+      8
+     ],
+     "inhibitors": [
+      0,
+      1
+     ]
+    }
    },
    {
     "match_id": "NA1_5656558023",
@@ -4350,7 +5510,36 @@
     "jungle_cs_10": 78,
     "enemy_jungle_kills": 24,
     "first_dragon": "us",
-    "first_herald": "us"
+    "first_herald": "us",
+    "first_blood": "them",
+    "first_tower": "them",
+    "first_baron": "us",
+    "objectives": {
+     "dragons": [
+      2,
+      3
+     ],
+     "grubs": [
+      3,
+      0
+     ],
+     "heralds": [
+      1,
+      0
+     ],
+     "barons": [
+      1,
+      0
+     ],
+     "towers": [
+      10,
+      5
+     ],
+     "inhibitors": [
+      3,
+      0
+     ]
+    }
    },
    {
     "match_id": "NA1_5656550841",
@@ -4456,7 +5645,36 @@
     "jungle_cs_10": 72,
     "enemy_jungle_kills": 28,
     "first_dragon": "us",
-    "first_herald": "them"
+    "first_herald": "them",
+    "first_blood": "them",
+    "first_tower": "them",
+    "first_baron": "us",
+    "objectives": {
+     "dragons": [
+      4,
+      0
+     ],
+     "grubs": [
+      3,
+      0
+     ],
+     "heralds": [
+      0,
+      1
+     ],
+     "barons": [
+      1,
+      0
+     ],
+     "towers": [
+      11,
+      4
+     ],
+     "inhibitors": [
+      1,
+      0
+     ]
+    }
    },
    {
     "match_id": "NA1_5656163061",
@@ -4561,7 +5779,36 @@
     "jungle_cs_10": 63,
     "enemy_jungle_kills": 8,
     "first_dragon": "them",
-    "first_herald": "us"
+    "first_herald": "us",
+    "first_blood": "us",
+    "first_tower": "us",
+    "first_baron": "us",
+    "objectives": {
+     "dragons": [
+      2,
+      1
+     ],
+     "grubs": [
+      3,
+      0
+     ],
+     "heralds": [
+      1,
+      0
+     ],
+     "barons": [
+      1,
+      0
+     ],
+     "towers": [
+      11,
+      1
+     ],
+     "inhibitors": [
+      3,
+      0
+     ]
+    }
    },
    {
     "match_id": "NA1_5656134535",
@@ -4666,7 +5913,36 @@
     "jungle_cs_10": 56,
     "enemy_jungle_kills": 0,
     "first_dragon": "them",
-    "first_herald": "us"
+    "first_herald": "us",
+    "first_blood": "them",
+    "first_tower": "us",
+    "first_baron": null,
+    "objectives": {
+     "dragons": [
+      0,
+      3
+     ],
+     "grubs": [
+      1,
+      2
+     ],
+     "heralds": [
+      1,
+      0
+     ],
+     "barons": [
+      0,
+      0
+     ],
+     "towers": [
+      4,
+      3
+     ],
+     "inhibitors": [
+      0,
+      0
+     ]
+    }
    },
    {
     "match_id": "NA1_5656037034",
@@ -4772,7 +6048,36 @@
     "jungle_cs_10": 52,
     "enemy_jungle_kills": 14,
     "first_dragon": "them",
-    "first_herald": "them"
+    "first_herald": "them",
+    "first_blood": "them",
+    "first_tower": "them",
+    "first_baron": "them",
+    "objectives": {
+     "dragons": [
+      0,
+      4
+     ],
+     "grubs": [
+      0,
+      3
+     ],
+     "heralds": [
+      0,
+      1
+     ],
+     "barons": [
+      0,
+      2
+     ],
+     "towers": [
+      7,
+      11
+     ],
+     "inhibitors": [
+      1,
+      3
+     ]
+    }
    },
    {
     "match_id": "NA1_5656020067",
@@ -4878,7 +6183,36 @@
     "jungle_cs_10": 56,
     "enemy_jungle_kills": 8,
     "first_dragon": "us",
-    "first_herald": "them"
+    "first_herald": "them",
+    "first_blood": "us",
+    "first_tower": "them",
+    "first_baron": "us",
+    "objectives": {
+     "dragons": [
+      4,
+      1
+     ],
+     "grubs": [
+      0,
+      3
+     ],
+     "heralds": [
+      0,
+      1
+     ],
+     "barons": [
+      1,
+      0
+     ],
+     "towers": [
+      6,
+      11
+     ],
+     "inhibitors": [
+      0,
+      2
+     ]
+    }
    },
    {
     "match_id": "NA1_5655938229",
@@ -4986,7 +6320,36 @@
     "jungle_cs_10": 64,
     "enemy_jungle_kills": 8,
     "first_dragon": "them",
-    "first_herald": "us"
+    "first_herald": "us",
+    "first_blood": "them",
+    "first_tower": "us",
+    "first_baron": "them",
+    "objectives": {
+     "dragons": [
+      1,
+      5
+     ],
+     "grubs": [
+      1,
+      2
+     ],
+     "heralds": [
+      1,
+      0
+     ],
+     "barons": [
+      0,
+      3
+     ],
+     "towers": [
+      11,
+      12
+     ],
+     "inhibitors": [
+      1,
+      3
+     ]
+    }
    },
    {
     "match_id": "NA1_5655911924",
@@ -5092,7 +6455,36 @@
     "jungle_cs_10": 76,
     "enemy_jungle_kills": 17,
     "first_dragon": "us",
-    "first_herald": "us"
+    "first_herald": "us",
+    "first_blood": "us",
+    "first_tower": "us",
+    "first_baron": "them",
+    "objectives": {
+     "dragons": [
+      2,
+      2
+     ],
+     "grubs": [
+      0,
+      3
+     ],
+     "heralds": [
+      1,
+      0
+     ],
+     "barons": [
+      0,
+      1
+     ],
+     "towers": [
+      4,
+      8
+     ],
+     "inhibitors": [
+      0,
+      1
+     ]
+    }
    },
    {
     "match_id": "NA1_5655923766",
@@ -5198,7 +6590,36 @@
     "jungle_cs_10": 44,
     "enemy_jungle_kills": 12,
     "first_dragon": "us",
-    "first_herald": "us"
+    "first_herald": "us",
+    "first_blood": "us",
+    "first_tower": "us",
+    "first_baron": "them",
+    "objectives": {
+     "dragons": [
+      2,
+      2
+     ],
+     "grubs": [
+      3,
+      0
+     ],
+     "heralds": [
+      1,
+      0
+     ],
+     "barons": [
+      0,
+      1
+     ],
+     "towers": [
+      5,
+      9
+     ],
+     "inhibitors": [
+      0,
+      1
+     ]
+    }
    },
    {
     "match_id": "NA1_5655703642",
@@ -5304,7 +6725,36 @@
     "jungle_cs_10": 62,
     "enemy_jungle_kills": 30,
     "first_dragon": "us",
-    "first_herald": "us"
+    "first_herald": "us",
+    "first_blood": "us",
+    "first_tower": "us",
+    "first_baron": "us",
+    "objectives": {
+     "dragons": [
+      4,
+      0
+     ],
+     "grubs": [
+      3,
+      0
+     ],
+     "heralds": [
+      1,
+      0
+     ],
+     "barons": [
+      1,
+      0
+     ],
+     "towers": [
+      10,
+      2
+     ],
+     "inhibitors": [
+      2,
+      0
+     ]
+    }
    },
    {
     "match_id": "NA1_5655674345",
@@ -5411,7 +6861,36 @@
     "jungle_cs_10": 64,
     "enemy_jungle_kills": 18,
     "first_dragon": "them",
-    "first_herald": "them"
+    "first_herald": "them",
+    "first_blood": "them",
+    "first_tower": "them",
+    "first_baron": "us",
+    "objectives": {
+     "dragons": [
+      1,
+      4
+     ],
+     "grubs": [
+      1,
+      2
+     ],
+     "heralds": [
+      0,
+      1
+     ],
+     "barons": [
+      3,
+      0
+     ],
+     "towers": [
+      11,
+      4
+     ],
+     "inhibitors": [
+      3,
+      0
+     ]
+    }
    },
    {
     "match_id": "NA1_5655498493",
@@ -5516,7 +6995,36 @@
     "jungle_cs_10": 72,
     "enemy_jungle_kills": 4,
     "first_dragon": "us",
-    "first_herald": "them"
+    "first_herald": "them",
+    "first_blood": "them",
+    "first_tower": "us",
+    "first_baron": "them",
+    "objectives": {
+     "dragons": [
+      1,
+      3
+     ],
+     "grubs": [
+      0,
+      3
+     ],
+     "heralds": [
+      0,
+      1
+     ],
+     "barons": [
+      0,
+      1
+     ],
+     "towers": [
+      3,
+      10
+     ],
+     "inhibitors": [
+      0,
+      2
+     ]
+    }
    },
    {
     "match_id": "NA1_5655442579",
@@ -5621,7 +7129,36 @@
     "jungle_cs_10": 64,
     "enemy_jungle_kills": 18,
     "first_dragon": "us",
-    "first_herald": "us"
+    "first_herald": "us",
+    "first_blood": "them",
+    "first_tower": "us",
+    "first_baron": "us",
+    "objectives": {
+     "dragons": [
+      3,
+      1
+     ],
+     "grubs": [
+      3,
+      0
+     ],
+     "heralds": [
+      1,
+      0
+     ],
+     "barons": [
+      1,
+      0
+     ],
+     "towers": [
+      9,
+      3
+     ],
+     "inhibitors": [
+      2,
+      0
+     ]
+    }
    },
    {
     "match_id": "NA1_5655432105",
@@ -5728,7 +7265,36 @@
     "jungle_cs_10": 66,
     "enemy_jungle_kills": 38,
     "first_dragon": "us",
-    "first_herald": "us"
+    "first_herald": "us",
+    "first_blood": "us",
+    "first_tower": "us",
+    "first_baron": "us",
+    "objectives": {
+     "dragons": [
+      4,
+      0
+     ],
+     "grubs": [
+      0,
+      3
+     ],
+     "heralds": [
+      1,
+      0
+     ],
+     "barons": [
+      1,
+      0
+     ],
+     "towers": [
+      5,
+      4
+     ],
+     "inhibitors": [
+      1,
+      0
+     ]
+    }
    },
    {
     "match_id": "NA1_5655422148",
@@ -5834,7 +7400,36 @@
     "jungle_cs_10": 62,
     "enemy_jungle_kills": 16,
     "first_dragon": "us",
-    "first_herald": "them"
+    "first_herald": "them",
+    "first_blood": "them",
+    "first_tower": "us",
+    "first_baron": "us",
+    "objectives": {
+     "dragons": [
+      4,
+      0
+     ],
+     "grubs": [
+      3,
+      0
+     ],
+     "heralds": [
+      0,
+      1
+     ],
+     "barons": [
+      1,
+      0
+     ],
+     "towers": [
+      5,
+      2
+     ],
+     "inhibitors": [
+      0,
+      0
+     ]
+    }
    },
    {
     "match_id": "NA1_5654957161",
@@ -5942,7 +7537,36 @@
     "jungle_cs_10": 74,
     "enemy_jungle_kills": 26,
     "first_dragon": "them",
-    "first_herald": "us"
+    "first_herald": "us",
+    "first_blood": "them",
+    "first_tower": "them",
+    "first_baron": "them",
+    "objectives": {
+     "dragons": [
+      3,
+      3
+     ],
+     "grubs": [
+      2,
+      1
+     ],
+     "heralds": [
+      1,
+      0
+     ],
+     "barons": [
+      1,
+      1
+     ],
+     "towers": [
+      10,
+      6
+     ],
+     "inhibitors": [
+      2,
+      1
+     ]
+    }
    },
    {
     "match_id": "NA1_5654945880",
@@ -6049,7 +7673,36 @@
     "jungle_cs_10": 70,
     "enemy_jungle_kills": 23,
     "first_dragon": "them",
-    "first_herald": "us"
+    "first_herald": "us",
+    "first_blood": "them",
+    "first_tower": "us",
+    "first_baron": "them",
+    "objectives": {
+     "dragons": [
+      1,
+      3
+     ],
+     "grubs": [
+      3,
+      0
+     ],
+     "heralds": [
+      1,
+      0
+     ],
+     "barons": [
+      1,
+      1
+     ],
+     "towers": [
+      8,
+      8
+     ],
+     "inhibitors": [
+      1,
+      1
+     ]
+    }
    },
    {
     "match_id": "NA1_5654920676",
@@ -6155,7 +7808,36 @@
     "jungle_cs_10": 70,
     "enemy_jungle_kills": 16,
     "first_dragon": "us",
-    "first_herald": "them"
+    "first_herald": "them",
+    "first_blood": "them",
+    "first_tower": "them",
+    "first_baron": "them",
+    "objectives": {
+     "dragons": [
+      1,
+      4
+     ],
+     "grubs": [
+      3,
+      0
+     ],
+     "heralds": [
+      0,
+      1
+     ],
+     "barons": [
+      0,
+      2
+     ],
+     "towers": [
+      1,
+      10
+     ],
+     "inhibitors": [
+      0,
+      2
+     ]
+    }
    },
    {
     "match_id": "NA1_5654900351",
@@ -6260,7 +7942,36 @@
     "jungle_cs_10": 62,
     "enemy_jungle_kills": 0,
     "first_dragon": "them",
-    "first_herald": "them"
+    "first_herald": "them",
+    "first_blood": "them",
+    "first_tower": "them",
+    "first_baron": "them",
+    "objectives": {
+     "dragons": [
+      1,
+      3
+     ],
+     "grubs": [
+      3,
+      0
+     ],
+     "heralds": [
+      0,
+      1
+     ],
+     "barons": [
+      0,
+      2
+     ],
+     "towers": [
+      3,
+      10
+     ],
+     "inhibitors": [
+      0,
+      1
+     ]
+    }
    },
    {
     "match_id": "NA1_5620991185",
@@ -6366,7 +8077,36 @@
     "jungle_cs_10": 56,
     "enemy_jungle_kills": 2,
     "first_dragon": "us",
-    "first_herald": "them"
+    "first_herald": "them",
+    "first_blood": "them",
+    "first_tower": "them",
+    "first_baron": "them",
+    "objectives": {
+     "dragons": [
+      1,
+      3
+     ],
+     "grubs": [
+      0,
+      3
+     ],
+     "heralds": [
+      0,
+      1
+     ],
+     "barons": [
+      0,
+      2
+     ],
+     "towers": [
+      2,
+      11
+     ],
+     "inhibitors": [
+      0,
+      3
+     ]
+    }
    },
    {
     "match_id": "NA1_5620128775",
@@ -6471,7 +8211,36 @@
     "jungle_cs_10": 64,
     "enemy_jungle_kills": 6,
     "first_dragon": "us",
-    "first_herald": "them"
+    "first_herald": "them",
+    "first_blood": "them",
+    "first_tower": "them",
+    "first_baron": "them",
+    "objectives": {
+     "dragons": [
+      1,
+      3
+     ],
+     "grubs": [
+      0,
+      3
+     ],
+     "heralds": [
+      0,
+      1
+     ],
+     "barons": [
+      0,
+      1
+     ],
+     "towers": [
+      1,
+      9
+     ],
+     "inhibitors": [
+      0,
+      1
+     ]
+    }
    }
   ],
   "names": {

@@ -61,12 +61,30 @@ The UI has one tab per tool plus a **Tuning** tab:
 - **Live Advisor:** run it during a game, or use "Replay advisor" on any past game.
 - **Build Sim:** build editor, simulate, find breakpoints, and A/B compare against a second build.
 - **Champion Stats:** enter a Riot ID and champion, then Load. It backfills up to 100 ranked games on that champion (a few minutes the first time), then shows your win rates by matchup, allies, items, runes, camp pace and game length. Click any row to filter every table to those games; keep clicking to stack filters.
-  To view it on your phone without the server, export it as one HTML file: `python -m champion_stats.export "Aeoen#NA1" Lillia` writes `champion_stats.html` (refreshing new games first). The file is gitignored. Add `--save-data snapshots/champion_stats/NAME.json` to also save the data as a committable snapshot, and `--from-data` that file to rebuild the page later with no Riot key.
+  To view it without the server (e.g. on your phone), export it as one HTML file: `python -m champion_stats.export "Aeoen#NA1" Lillia` writes `champion_stats.html` (refreshing new games first). The file is gitignored. See [Champion Stats page for several players](#champion-stats-page-for-several-players) to put several players in one page.
 - **Tuning:** edit every threshold and hand-entered number. Saved values go to `tuning.json`, which the CLIs also read. Delete that file or use "Reset all" to go back to the defaults.
 
 The server only listens on localhost and rejects requests addressed to any other hostname.
 
 **Browser caching:** each tab remembers your last query (results included) in your browser's local storage, so reopening the page or switching tabs shows it instantly with no server round-trip — you'll see "Showing N cached games from ... Click Analyze to refresh." Click Analyze / Run advisor again whenever you want fresh data. This is separate from (and in front of) the server-side `data/toolkit.db` cache, which is what actually avoids re-hitting the Riot API.
+
+## Champion Stats page for several players
+
+One offline page can hold several players' games, with a **Player** picker at the top. Each player's games are saved as a snapshot in `snapshots/champion_stats/` (the pool), and the page is built from every snapshot there.
+
+Add a player to the pool, or refresh their games (needs `RIOT_API_KEY`; only new games are fetched):
+
+```
+python -m champion_stats.export "Name#TAG" Lillia --save-data snapshots/champion_stats/Name-TAG_Lillia_solo.json
+```
+
+Rebuild the page from the whole pool (no Riot key or network needed):
+
+```
+python -m champion_stats.export --from-data snapshots/champion_stats
+```
+
+That writes `champion_stats.html` in the repo folder. To open it in your browser, double-click it in File Explorer, or run `start champion_stats.html` (Windows; `open` on macOS). It's a single self-contained file, so you can also send it to your phone (e.g. email it to yourself or put it in a cloud drive) and open it there. The page remembers the last player and filters you looked at.
 
 ## CLI usage
 

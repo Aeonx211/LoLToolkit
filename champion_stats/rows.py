@@ -114,6 +114,29 @@ def _first_objective(timeline, monster, my_team):
     return "us" if e.get("killerTeamId") == my_team else "them"
 
 
+# Row name -> key in the match's per-team `objectives` summary. Void grubs are `horde`; `champion` is kills, whose
+# `first` is first blood.
+TEAM_OBJECTIVES = {"dragons": "dragon", "grubs": "horde", "heralds": "riftHerald", "barons": "baron",
+                   "towers": "tower", "inhibitors": "inhibitor"}
+
+
+def _team_objectives(info, my_team):
+    """(who got first blood / first tower / first baron, {objective: [our kills, their kills]}) from the match's team
+    summaries; all None and {} when the payload has none."""
+    teams = {t.get("teamId"): t.get("objectives") for t in info.get("teams", [])}
+    ours = teams.get(my_team)
+    theirs = next((o for team, o in teams.items() if team != my_team), None)
+    if not ours or not theirs:
+        return {"first_blood": None, "first_tower": None, "first_baron": None}, {}
+
+    def first(key):
+        return "us" if ours.get(key, {}).get("first") else "them" if theirs.get(key, {}).get("first") else None
+
+    totals = {name: [ours.get(key, {}).get("kills", 0), theirs.get(key, {}).get("kills", 0)]
+              for name, key in TEAM_OBJECTIVES.items()}
+    return {"first_blood": first("champion"), "first_tower": first("tower"), "first_baron": first("baron")}, totals
+
+
 def game_row(match, timeline, puuid, items=None):
     """The game's facts for `puuid`, or None for a remake or a game they weren't in. `items` is Data Dragon's item
     data (id string -> item); without it the build fields stay empty."""
@@ -135,6 +158,7 @@ def game_row(match, timeline, puuid, items=None):
                           if p["teamId"] != me["teamId"] and role and p.get("teamPosition") == role), None)
     items_built, boots, pet = _build(timeline, me["participantId"], items)
     challenges = me.get("challenges", {})
+    firsts, objectives = _team_objectives(info, me["teamId"])
     return {
         "match_id": match["metadata"]["matchId"],
         "patch": _patch(info.get("gameVersion")),
@@ -161,4 +185,6 @@ def game_row(match, timeline, puuid, items=None):
         "enemy_jungle_kills": me.get("totalEnemyJungleMinionsKilled", 0),
         "first_dragon": _first_objective(timeline, "DRAGON", me["teamId"]),
         "first_herald": _first_objective(timeline, "RIFTHERALD", me["teamId"]),
+        **firsts,
+        "objectives": objectives,
     }

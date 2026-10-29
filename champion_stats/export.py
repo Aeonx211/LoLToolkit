@@ -3,11 +3,12 @@ server (e.g. on a phone):
 
     python -m champion_stats.export "Name#TAG" Champion [--queue solo|flex|both] [-o champion_stats.html]
                                     [--save-data snapshots/champion_stats/NAME.json]
-    python -m champion_stats.export --from-data snapshots/champion_stats/NAME.json [-o champion_stats.html]
+    python -m champion_stats.export --from-data snapshots/champion_stats [MORE.json ...] [-o champion_stats.html]
 
 It refreshes the backfill first (only new games are fetched), so it needs RIOT_API_KEY like the web UI. --save-data
-also writes the page's data to a JSON snapshot that can be committed; --from-data rebuilds the page from such a
-snapshot with no Riot key or network (e.g. in a cloud session), showing the games as of that snapshot."""
+also writes the page's data to a JSON snapshot that can be committed; --from-data rebuilds the page from snapshots
+with no Riot key or network (e.g. in a cloud session), showing the games as of each snapshot. Given several snapshots
+or a folder of them (the pool), the page has a player picker."""
 
 import argparse
 import html
@@ -38,9 +39,10 @@ PAGE = """<!doctype html>
 </head>
 <body>
 <main>
-  <h1 class="cs-export-head">{title}</h1>
-  <div class="muted">{subtitle}</div>
+  <h1 class="cs-export-head" id="cs-head">{title}</h1>
+  <div class="muted" id="cs-sub">{subtitle}</div>
   <form id="cs-form" class="toolbar" onsubmit="return false">
+    {picker}
     <label>Patches <select name="patch_from"></select> to <select name="patch_to"></select></label>
     <button type="button" name="all_patches" title="Clear the patch range">All patches</button>
     <label>Min games <input name="min_games" type="number" min="1" max="50" value="5" class="narrow"></label>
@@ -56,8 +58,25 @@ PAGE = """<!doctype html>
 <script>
 const CS_EXPORT = {data};
 META = {{ champions: CS_EXPORT.champions || {{}} }};
-csWireSlice($("#cs-form"));
-csShow(CS_EXPORT);
+const CS_QUEUE_NAMES = {queue_names};
+const csPlayerKey = (p) => `${{p.riot_id}}|${{p.champion}}|${{p.queue}}`;
+function csShowPlayer(p) {{
+  $("#cs-head").textContent = `${{champName(p.champion)}} · ${{p.riot_id}}`;
+  $("#cs-sub").textContent = `${{p.rows.length}} ${{CS_QUEUE_NAMES[p.queue] || p.queue}} games · exported ${{p.exported}}`;
+  saved.set("champstats:player", csPlayerKey(p));
+  csShow(Object.assign({{}}, p, {{ savedAt: CS_EXPORT.savedAt }}));
+}}
+(function () {{
+  const form = $("#cs-form"), players = CS_EXPORT.players;
+  const last = Math.max(0, players.findIndex((p) => csPlayerKey(p) === saved.get("champstats:player", "")));
+  if (form.player) {{
+    form.player.replaceChildren(...players.map((p, i) => h("option", {{ value: i }}, `${{p.riot_id}} · ${{champName(p.champion)}}`)));
+    form.player.value = String(last);
+    form.player.addEventListener("change", () => csShowPlayer(players[Number(form.player.value)]));
+  }}
+  csWireSlice(form);
+  csShowPlayer(players[last]);
+}})();
 </script>
 </body>
 </html>
@@ -70,21 +89,31 @@ def _script(text):
     return text.replace("</script", "<\\/script")
 
 
-def build_html(data, champions=None, exported_at=None):
-    """The page for one load_rows() result. `champions` maps Riot's internal names to display names."""
+def _when(t):
+    return time.strftime("%b %d, %Y", time.localtime(t))
+
+
+def build_html(players, champions=None, exported_at=None):
+    """The page for one load_rows() result, or for a list of (load_rows() result, exported_at), the pool, which gets
+    a player picker. `champions` maps Riot's internal names to display names."""
     app_js = (STATIC / "app.js").read_text(encoding="utf-8")
     if HELPERS_END not in app_js:
         raise RuntimeError(f"app.js no longer has the {HELPERS_END!r} marker the export relies on")
     exported_at = exported_at or time.time()
-    payload = {k: v for k, v in data.items() if k != "puuid"}
-    payload["champions"] = champions or {}
-    payload["savedAt"] = int(exported_at * 1000)
-    champion = (champions or {}).get(data["champion"], data["champion"])
-    when = time.strftime("%b %d, %Y", time.localtime(exported_at))
+    if isinstance(players, dict):
+        players = [(players, exported_at)]
+    shown = [{**{k: v for k, v in data.items() if k != "puuid"}, "exported": _when(at or exported_at)}
+             for data, at in players]
+    payload = {"players": shown, "champions": champions or {}, "savedAt": int(exported_at * 1000)}
+    first = shown[0]
+    champion = (champions or {}).get(first["champion"], first["champion"])
     return PAGE.format(
         css=(STATIC / "style.css").read_text(encoding="utf-8"),
-        title=html.escape(f"{champion} · {data['riot_id']}"),
-        subtitle=html.escape(f"{len(data['rows'])} {QUEUE_NAMES.get(data['queue'], data['queue'])} games · exported {when}"),
+        title=html.escape(f"{champion} · {first['riot_id']}"),
+        subtitle=html.escape(f"{len(first['rows'])} {QUEUE_NAMES.get(first['queue'], first['queue'])} games"
+                             f" · exported {first['exported']}"),
+        picker='<label>Player <select name="player"></select></label>' if len(shown) > 1 else "",
+        queue_names=json.dumps(QUEUE_NAMES),
         helpers=_script(app_js[:app_js.index(HELPERS_END)]),
         tab=_script((STATIC / "champion_stats.js").read_text(encoding="utf-8")),
         data=_script(json.dumps(payload, separators=(",", ":"))),
@@ -107,6 +136,19 @@ def load_snapshot(path):
     return snapshot["data"], snapshot.get("champions", {}), snapshot.get("exported_at")
 
 
+def load_pool(paths):
+    """([(data, exported_at)], merged champion names) from snapshot files and folders of them (every *.json)."""
+    files = []
+    for path in map(Path, paths):
+        files += sorted(path.glob("*.json")) if path.is_dir() else [path]
+    players, champions = [], {}
+    for f in files:
+        data, names, at = load_snapshot(f)
+        players.append((data, at))
+        champions.update(names)
+    return players, champions
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="champion_stats.export", description=__doc__.split("\n\n")[0])
     parser.add_argument("riot_id", nargs="?")
@@ -114,10 +156,14 @@ def main(argv=None):
     parser.add_argument("--queue", choices=list(QUEUES), default="solo")
     parser.add_argument("-o", "--output", default="champion_stats.html")
     parser.add_argument("--save-data", metavar="JSON", help="also write the page's data to this snapshot file")
-    parser.add_argument("--from-data", metavar="JSON", help="build from a snapshot instead of the Riot API")
+    parser.add_argument("--from-data", metavar="JSON", nargs="+",
+                        help="build from snapshots (files, or folders of them) instead of the Riot API")
     args = parser.parse_args(argv)
     if args.from_data:
-        data, champions, exported_at = load_snapshot(args.from_data)
+        players, champions = load_pool(args.from_data)
+        if not players:
+            parser.error("no snapshots found in " + ", ".join(args.from_data))
+        exported_at = max(at or 0 for _, at in players) or None
     else:
         if not (args.riot_id and args.champion):
             parser.error("give a Riot ID and champion, or --from-data")
@@ -132,8 +178,10 @@ def main(argv=None):
         if args.save_data:
             save_snapshot(args.save_data, data, champions, exported_at)
             print(f"Saved {args.save_data}", file=sys.stderr)
-    Path(args.output).write_text(build_html(data, champions, exported_at), encoding="utf-8")
-    print(f"Wrote {args.output} ({len(data['rows'])} games)", file=sys.stderr)
+        players = [(data, exported_at)]
+    Path(args.output).write_text(build_html(players, champions, exported_at), encoding="utf-8")
+    games = ", ".join(f"{d['riot_id']}: {len(d['rows'])} games" for d, _ in players)
+    print(f"Wrote {args.output} ({games})", file=sys.stderr)
 
 
 if __name__ == "__main__":
