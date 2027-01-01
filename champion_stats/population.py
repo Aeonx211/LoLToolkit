@@ -26,7 +26,9 @@ APEX = ("CHALLENGER", "GRANDMASTER", "MASTER")
 MIX = {"MASTER": 0.45, "DIAMOND": 0.35, "EMERALD": 0.15, "GRANDMASTER": 0.05}
 SOLO = 420
 GAMES_PER_PLAYER = 10  # so a few heavy players can't dominate
-GIVE_UP_AFTER = 12     # matches checked with none on the champion
+GIVE_UP_AFTER = 8      # matches to check before judging how often they pick the champion
+MIN_PICK_RATE = 0.2    # below this, finding their games costs too many requests
+RECENT_MS = 4 * 86400_000
 MIN_POINTS = 20_000    # below this, almost every match checked is some other champion
 
 SCHEMA = """
@@ -56,10 +58,11 @@ class Population:
         self.run("INSERT OR REPLACE INTO ladder_players VALUES (?, ?, ?, ?, ?, 0)", (puuid, champion, tier, points, last_play))
 
     def next_candidate(self, champion, since_ms):
-        """The uncrawled player with the most mastery, from the tier furthest below its share of MIX."""
+        """An uncrawled player from the tier furthest below its share of MIX: recent players of the champion first, then
+        by mastery."""
         best = self.run(
-            "SELECT puuid, tier, MAX(points) FROM ladder_players WHERE champion=? AND crawled=0 AND points>=? AND last_play>=? "
-            "GROUP BY tier", (champion, MIN_POINTS, since_ms))
+            "SELECT puuid, tier, MAX(points + CASE WHEN last_play>=? THEN 1e9 ELSE 0 END) FROM ladder_players WHERE champion=? AND crawled=0 AND points>=? AND last_play>=? "
+            "GROUP BY tier", (time.time() * 1000 - RECENT_MS, champion, MIN_POINTS, since_ms))
         games = self.counts()[2]
         best = [r for r in best if r[1] in MIX]
         return min(best, key=lambda r: games.get(r[1], 0) / MIX[r[1]])[:2] if best else None
@@ -133,7 +136,7 @@ def crawl_player(layer, pop, champion, puuid, tier, since_s, stop):
     for checked, match_id in enumerate(layer.client.match_ids(puuid, count=100, queue=SOLO, start_time=since_s)):
         if stop():
             return False
-        if kept >= GAMES_PER_PLAYER or (checked >= GIVE_UP_AFTER and not kept):
+        if kept >= GAMES_PER_PLAYER or (checked >= GIVE_UP_AFTER and kept < MIN_PICK_RATE * checked):
             break
         match, timeline = fetch(layer, match_id, puuid, champion)
         if match and not is_remake(match):
@@ -182,7 +185,7 @@ def main(argv=None):
     champion = next(c for c in champions.values() if c["id"].lower() == args.champion.lower())
     since = int(datetime.strptime(args.since, "%Y-%m-%d").replace(tzinfo=timezone.utc).timestamp())
     path = settings.db_path.with_name("population.db")
-    layer, pop = DataLayer(RiotClient.from_settings(settings), Store(path)), Population(path)
+    layer, pop = DataLayer(RiotClient(settings.api_key, settings.platform, settings.region, bulk_reserve=0.05), Store(path)), Population(path)
     end, failed = time.monotonic() + args.hours * 3600, threading.Event()
     stop = lambda: failed.is_set() or time.monotonic() >= end
 

@@ -1,6 +1,7 @@
 import copy
 import json
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
@@ -87,6 +88,21 @@ class PopulationTests(unittest.TestCase):
             self.assertEqual(self.go(client), [])
             self.assertEqual(sum(c[0] == "match" for c in client.calls), 2 * GIVE_UP_AFTER)
             self.assertFalse([c for c in client.calls if c[0] == "timeline"])
+
+    def test_gives_up_on_players_who_rarely_pick_the_champion(self):
+        client = FakeClient(games=100)
+        real = client.match
+
+        def match(match_id):  # one game in ten on the champion
+            client.champion = "Lillia" if match_id.endswith("0") else "Ahri"
+            return real(match_id)
+        client.match = match
+        self.assertEqual([r[3] for r in self.go(client)], [1, 1])
+
+    def test_recent_players_come_before_higher_mastery(self):
+        self.pop.add_player("old", "Lillia", "MASTER", 900_000, 5)
+        self.pop.add_player("recent", "Lillia", "MASTER", 30_000, time.time() * 1000)
+        self.assertEqual(self.pop.next_candidate("Lillia", 0), ("recent", "MASTER"))
 
     def test_tiers_fill_in_the_wanted_shares(self):
         client = FakeClient()
