@@ -112,6 +112,16 @@ const tests = {
     const [fedMage, calmMage] = rel(TEAMS.ap, "Ahri"), [fedShooter] = rel(TEAMS.ad, "Jinx");
     assert(fedMage > calmMage && fedMage > fedShooter);
   },
+  "the penalty for adding no damage fades out instead of stopping at a line"() {
+    const was = E.JUDGEMENT.needsDamage, st = at(game(TEAMS.ad)), ids = [ID.randuin, ID.despair, ID.rylai];
+    const read = () => { const r = E.rank(data, st, open, "item"); return ids.map((id) => r.find((x) => x.id === id)); };
+    const now = read(); let free;
+    try { E.JUDGEMENT.needsDamage = 0; free = read(); } finally { E.JUDGEMENT.needsDamage = was; }
+    const cost = now.map((r, i) => free[i].util - r.util);
+    assert(Math.abs(cost[0] - was) < 1e-9, "no damage pays in full");
+    assert(now[1].off > 0.07 && now[1].off < 0.1 && cost[1] > was * 0.7, "a sliver of damage doesn't buy a way out");
+    assert(now[2].off > 0.15 && Math.abs(cost[2]) < 1e-9, "real damage pays nothing");
+  },
   "after the first item, damage with no health or resists costs her something"() {
     const util = (build, id) => E.rank(data, at(game(TEAMS.ad)), build, "item").find((r) => r.id === id).util, was = E.JUDGEMENT.needsBody;
     const read = () => [util(open, ID.blackfire), util(open, ID.shadow), util(open, ID.cosmic), util([], ID.blackfire)];
