@@ -128,12 +128,38 @@ function ipTimeline() {
   });
   return h("div", { class: "card ip-time" },
     h("div", { class: "row" }, step(-1, "◀", "Back one minute"), play, step(1, "▶", "Forward one minute"), h("b", { id: "ip-clock" }), h("span", { id: "ip-lead" })),
-    h("div", { class: "ip-track" },
-      chart,
-      h("div", { class: "ip-cursor", id: "ip-cursor" })),
-    slider,
+    ipScrub(h("div", { class: "ip-scrub" },
+      h("div", { class: "ip-track" },
+        chart,
+        h("div", { class: "ip-cursor", id: "ip-cursor" })),
+      slider), slider),
     h("div", { class: "ip-marks", style: `height:${24 * (1 + Math.max(0, ...Object.values(stack)))}px` }, marks),
     h("div", { class: "muted ip-note" }, "Green is your team's gold lead, red is theirs. Icons are what you really bought."));
+}
+
+// The chart and the slider are one drag area: the slider's own thumb is too small to catch with a finger.
+function ipScrub(area, slider) {
+  let held = null;
+  const go = (e) => {
+    const box = $(".ip-track", area).getBoundingClientRect(), last = IP.game.times.length - 1;
+    const minute = Math.max(1, Math.min(last, Math.round(1 + ((e.clientX - box.left) / box.width) * (last - 1))));
+    if (minute === IP.minute) return;
+    IP.minute = minute;
+    ipUpdate();
+  };
+  const drop = (e) => { if (e.pointerId === held) held = null; };
+  area.addEventListener("pointerdown", (e) => {
+    if (e.button || held !== null) return;
+    e.preventDefault(); // no text selection
+    held = e.pointerId;
+    try { area.setPointerCapture(held); } catch { /* the finger is already up */ }
+    slider.focus({ preventScroll: true });
+    ipStop();
+    go(e);
+  });
+  area.addEventListener("pointermove", (e) => { if (e.pointerId === held) go(e); });
+  for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) area.addEventListener(type, drop);
+  return area;
 }
 
 function ipStop() {
