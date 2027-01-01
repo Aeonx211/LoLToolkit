@@ -137,6 +137,31 @@ def _team_objectives(info, my_team):
     return {"first_blood": first("champion"), "first_tower": first("tower"), "first_baron": first("baron")}, totals
 
 
+LEAD_MONSTERS = {"DRAGON": "dragon", "RIFTHERALD": "herald", "HORDE": "grubs", "BARON_NASHOR": "baron"}
+
+
+def _objective_leads(timeline, info, my_team):
+    """{objective: our team's gold lead at the last minute frame before its first take}, for first blood, first
+    tower, and the first dragon, herald, grub and baron (whoever took them). Lets the UI ask whether an objective
+    helped win or just went to the team already winning."""
+    first = {}
+    for e in _events(timeline):
+        name = ("blood" if e["type"] == "CHAMPION_KILL"
+                else "tower" if e["type"] == "BUILDING_KILL" and e.get("buildingType") == "TOWER_BUILDING"
+                else LEAD_MONSTERS.get(e.get("monsterType")) if e["type"] == "ELITE_MONSTER_KILL" else None)
+        if name and name not in first:
+            first[name] = e.get("timestamp", 0)
+    sign = {str(p["participantId"]): 1 if p["teamId"] == my_team else -1 for p in info["participants"]}
+    frames = timeline["info"]["frames"]
+    leads = {}
+    for name, t in first.items():
+        frame = next((f for f in reversed(frames) if f.get("timestamp", 0) <= t), None)
+        if frame:
+            leads[name] = sum(sign.get(pid, 0) * pf.get("totalGold", 0)
+                              for pid, pf in frame["participantFrames"].items())
+    return leads
+
+
 def game_row(match, timeline, puuid, items=None):
     """The game's facts for `puuid`, or None for a remake or a game they weren't in. `items` is Data Dragon's item
     data (id string -> item); without it the build fields stay empty."""
@@ -187,4 +212,5 @@ def game_row(match, timeline, puuid, items=None):
         "first_herald": _first_objective(timeline, "RIFTHERALD", me["teamId"]),
         **firsts,
         "objectives": objectives,
+        "objective_leads": _objective_leads(timeline, info, me["teamId"]),
     }

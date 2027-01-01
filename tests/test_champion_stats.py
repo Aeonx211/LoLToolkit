@@ -367,6 +367,23 @@ class TeamObjectiveTests(unittest.TestCase):
         self.assertIsNone(row["first_baron"])
         self.assertEqual(row["objectives"]["barons"], [0, 0])
 
+    def test_gold_lead_when_each_objective_first_fell(self):
+        from .fixtures import gold_from_diff
+        match, timeline = lillia_match(gold=gold_from_diff(lambda m: 500 * m),  # blue gains 500 gold a minute
+                                       kills=[(130, 7, 2)], objectives=[(330, 200, "HORDE"), (610, 100, "DRAGON"),
+                                                                        (1250, 100, "BARON_NASHOR")])
+        with_events(timeline, [(840, {"type": "BUILDING_KILL", "buildingType": "TOWER_BUILDING", "teamId": 200})])
+        leads = game_row(match, timeline, ME)["objective_leads"]
+        # The lead from the last minute frame before each take, rounded by the per-player split.
+        self.assertEqual({k: round(v, -2) for k, v in leads.items()},
+                         {"blood": 1000, "grubs": 2500, "dragon": 5000, "tower": 7000, "baron": 10000})
+        self.assertNotIn("herald", leads)
+
+    def test_gold_lead_is_from_our_side(self):
+        from .fixtures import gold_from_diff
+        match, timeline = lillia_match(gold=gold_from_diff(lambda m: 500 * m), objectives=[(610, 100, "DRAGON")])
+        self.assertLess(game_row(match, timeline, "puuid-7")["objective_leads"]["dragon"], -4900)
+
     def test_no_team_summary(self):
         row = game_row(*lillia_match(), ME)
         self.assertEqual((row["first_blood"], row["first_tower"], row["first_baron"]), (None, None, None))

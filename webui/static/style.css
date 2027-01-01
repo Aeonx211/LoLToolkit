@@ -188,6 +188,27 @@ main:has(> #tab-champstats.active) { max-width: 1440px; }
 .cs-table.static tbody tr:hover { background: none; }
 .cs-cut h3 .chip { font-weight: 400; margin-left: 4px; }
 .cs-span { grid-column: 1 / -1; }
+/* Key, jump links and the objective-state toggle at the top of the stats. Margins, not flex gap (Chrome 80). */
+.cs-key { margin-bottom: 8px; font-size: 13px; }
+.cs-key summary { cursor: pointer; font-weight: 600; }
+.cs-key ul { margin: 8px 0 0; padding-left: 18px; }
+.cs-key li { margin: 0 0 4px; }
+.cs-jump { margin: 0 0 8px; font-size: 13px; line-height: 1.9; }
+.cs-jump a { margin-right: 12px; white-space: nowrap; }
+.cs-toggle { margin: 0 0 8px; }
+.cs-toggle button { margin: 0 6px 4px 0; }
+.cs-highlights { margin-top: 10px; font-size: 13px; }
+.cs-highlights ul { list-style: none; margin: 0 0 6px; padding: 0; }
+.cs-highlights li { margin: 0 0 6px; padding-left: 20px; text-indent: -20px; }
+.cs-highlights p { margin: 0; font-size: 12px; }
+.cs-hl-icon { display: inline-block; width: 20px; text-indent: 0; font-weight: 700; }
+.cs-hl-good .cs-hl-icon { color: var(--win); }
+.cs-hl-bad .cs-hl-icon { color: var(--loss); }
+.cs-hl-warn .cs-hl-icon { color: #d29922; }
+.cs-hl-unclear .cs-hl-icon { color: var(--muted); }
+.cs-hl-row { cursor: pointer; }
+.cs-hl-row:hover b { text-decoration: underline; }
+.cs-toggle button.on { border-color: var(--accent); background: rgba(var(--accent-rgb), .18); }
 @media (max-width: 640px) {
   .cs-table { font-size: 12px; }
   .cs-table th, .cs-table td { padding: 3px 3px; }

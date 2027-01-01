@@ -136,6 +136,14 @@
       0,
       2
      ]
+    },
+    "objective_leads": {
+     "blood": -27,
+     "dragon": -830,
+     "grubs": -809,
+     "tower": -2850,
+     "herald": -5718,
+     "baron": -4336
     }
    },
    {
@@ -270,6 +278,14 @@
       0,
       2
      ]
+    },
+    "objective_leads": {
+     "blood": -32,
+     "grubs": -3264,
+     "dragon": -3803,
+     "tower": -4764,
+     "herald": -6918,
+     "baron": -12232
     }
    },
    {
@@ -405,6 +421,14 @@
       0,
       4
      ]
+    },
+    "objective_leads": {
+     "blood": 0,
+     "dragon": -1838,
+     "grubs": -2163,
+     "tower": -2890,
+     "herald": -5316,
+     "baron": -8677
     }
    },
    {
@@ -540,6 +564,14 @@
       0,
       1
      ]
+    },
+    "objective_leads": {
+     "blood": -199,
+     "dragon": -1610,
+     "grubs": -4499,
+     "tower": -4036,
+     "herald": -3058,
+     "baron": -1552
     }
    },
    {
@@ -675,6 +707,14 @@
       0,
       1
      ]
+    },
+    "objective_leads": {
+     "blood": -19,
+     "dragon": -2248,
+     "grubs": -1276,
+     "tower": 239,
+     "herald": -1450,
+     "baron": 1089
     }
    },
    {
@@ -809,6 +849,14 @@
       1,
       0
      ]
+    },
+    "objective_leads": {
+     "blood": -29,
+     "grubs": -1410,
+     "dragon": -1410,
+     "tower": -420,
+     "herald": -1433,
+     "baron": -544
     }
    },
    {
@@ -944,6 +992,14 @@
       2,
       0
      ]
+    },
+    "objective_leads": {
+     "blood": 0,
+     "grubs": 1508,
+     "dragon": 3464,
+     "tower": 1791,
+     "herald": 4837,
+     "baron": 1650
     }
    },
    {
@@ -1079,6 +1135,13 @@
       0,
       0
      ]
+    },
+    "objective_leads": {
+     "blood": 20,
+     "dragon": 980,
+     "grubs": 816,
+     "tower": 1659,
+     "herald": 3521
     }
    },
    {
@@ -1214,6 +1277,14 @@
       3,
       1
      ]
+    },
+    "objective_leads": {
+     "blood": 0,
+     "dragon": 1398,
+     "grubs": 2230,
+     "tower": 2332,
+     "herald": 4904,
+     "baron": 5815
     }
    },
    {
@@ -1350,6 +1421,14 @@
       3,
       0
      ]
+    },
+    "objective_leads": {
+     "blood": -55,
+     "dragon": -632,
+     "grubs": -446,
+     "tower": 2293,
+     "herald": 2785,
+     "baron": 2771
     }
    },
    {
@@ -1485,6 +1564,14 @@
       0,
       2
      ]
+    },
+    "objective_leads": {
+     "blood": 0,
+     "dragon": -805,
+     "grubs": -1323,
+     "tower": -2538,
+     "herald": -4092,
+     "baron": -8868
     }
    },
    {
@@ -1620,6 +1707,14 @@
       3,
       0
      ]
+    },
+    "objective_leads": {
+     "blood": 0,
+     "grubs": 465,
+     "dragon": -221,
+     "tower": 1884,
+     "herald": 3314,
+     "baron": 6367
     }
    },
    {
@@ -1755,6 +1850,14 @@
       0,
       2
      ]
+    },
+    "objective_leads": {
+     "blood": 0,
+     "dragon": 694,
+     "grubs": 694,
+     "tower": 683,
+     "herald": 2930,
+     "baron": -954
     }
    },
    {
@@ -1889,6 +1992,14 @@
       0,
       4
      ]
+    },
+    "objective_leads": {
+     "blood": 0,
+     "dragon": 768,
+     "grubs": 2081,
+     "tower": 2426,
+     "herald": 2681,
+     "baron": 943
     }
    },
    {
@@ -2023,6 +2134,13 @@
       0,
       0
      ]
+    },
+    "objective_leads": {
+     "blood": 183,
+     "dragon": 930,
+     "grubs": 930,
+     "tower": 3497,
+     "herald": 6068
     }
    },
    {
@@ -2157,6 +2275,13 @@
       0,
       0
      ]
+    },
+    "objective_leads": {
+     "blood": 5,
+     "dragon": -903,
+     "grubs": -1232,
+     "tower": 261,
+     "herald": 1897
     }
    },
    {
@@ -2294,6 +2419,14 @@
       3,
       0
      ]
+    },
+    "objective_leads": {
+     "blood": 0,
+     "dragon": -927,
+     "grubs": -1588,
+     "tower": 786,
+     "herald": 2335,
+     "baron": 3172
     }
    },
    {
@@ -2430,6 +2563,14 @@
       2,
       2
      ]
+    },
+    "objective_leads": {
+     "blood": -32,
+     "dragon": 1111,
+     "grubs": 1957,
+     "tower": 2581,
+     "herald": 4402,
+     "baron": 5587
     }
    },
    {
@@ -2565,6 +2706,14 @@
       3,
       0
      ]
+    },
+    "objective_leads": {
+     "blood": 21,
+     "dragon": 1728,
+     "grubs": 3037,
+     "tower": 3286,
+     "herald": 5527,
+     "baron": 10350
     }
    },
    {
@@ -2699,6 +2848,14 @@
       0,
       2
      ]
+    },
+    "objective_leads": {
+     "blood": -5,
+     "grubs": -602,
+     "dragon": -1648,
+     "tower": -1351,
+     "herald": -3119,
+     "baron": -4829
     }
    },
    {
@@ -2835,6 +2992,14 @@
       4,
       0
      ]
+    },
+    "objective_leads": {
+     "blood": 0,
+     "grubs": 1696,
+     "dragon": 3782,
+     "tower": 6424,
+     "herald": 8740,
+     "baron": 11369
     }
    },
    {
@@ -2970,6 +3135,14 @@
       1,
       1
      ]
+    },
+    "objective_leads": {
+     "blood": -73,
+     "dragon": -153,
+     "grubs": -1261,
+     "tower": -3524,
+     "herald": -2463,
+     "baron": -1405
     }
    },
    {
@@ -3106,6 +3279,14 @@
       1,
       0
      ]
+    },
+    "objective_leads": {
+     "blood": -23,
+     "grubs": -1869,
+     "dragon": -2512,
+     "tower": -3913,
+     "herald": -3634,
+     "baron": -688
     }
    },
    {
@@ -3242,6 +3423,14 @@
       1,
       0
      ]
+    },
+    "objective_leads": {
+     "blood": -17,
+     "dragon": -1533,
+     "grubs": -1533,
+     "tower": -1261,
+     "herald": 345,
+     "baron": 969
     }
    },
    {
@@ -3376,6 +3565,14 @@
       4,
       0
      ]
+    },
+    "objective_leads": {
+     "blood": -5,
+     "dragon": -263,
+     "grubs": 329,
+     "tower": 1336,
+     "herald": 2769,
+     "baron": 1927
     }
    },
    {
@@ -3512,6 +3709,14 @@
       1,
       2
      ]
+    },
+    "objective_leads": {
+     "blood": 96,
+     "dragon": -823,
+     "grubs": -2310,
+     "tower": -1303,
+     "herald": -581,
+     "baron": 4423
     }
    },
    {
@@ -3647,6 +3852,14 @@
       0,
       1
      ]
+    },
+    "objective_leads": {
+     "blood": 0,
+     "grubs": -22,
+     "dragon": -100,
+     "tower": -1416,
+     "herald": -3617,
+     "baron": -4992
     }
    },
    {
@@ -3783,6 +3996,14 @@
       2,
       0
      ]
+    },
+    "objective_leads": {
+     "blood": 0,
+     "dragon": -91,
+     "grubs": -336,
+     "tower": -425,
+     "herald": 549,
+     "baron": 4035
     }
    },
    {
@@ -3919,6 +4140,14 @@
       2,
       1
      ]
+    },
+    "objective_leads": {
+     "blood": 0,
+     "dragon": -1748,
+     "grubs": -1549,
+     "tower": -1165,
+     "herald": -90,
+     "baron": 2678
     }
    },
    {
@@ -4055,6 +4284,14 @@
       5,
       0
      ]
+    },
+    "objective_leads": {
+     "blood": 0,
+     "dragon": 75,
+     "grubs": -368,
+     "tower": -328,
+     "herald": -628,
+     "baron": 6003
     }
    },
    {
@@ -4189,6 +4426,13 @@
       1,
       0
      ]
+    },
+    "objective_leads": {
+     "blood": 0,
+     "dragon": 1688,
+     "grubs": 2570,
+     "tower": 4919,
+     "herald": 8726
     }
    },
    {
@@ -4323,6 +4567,14 @@
       1,
       1
      ]
+    },
+    "objective_leads": {
+     "blood": -41,
+     "dragon": 779,
+     "grubs": 1061,
+     "tower": -610,
+     "herald": -1778,
+     "baron": -6223
     }
    },
    {
@@ -4457,6 +4709,14 @@
       0,
       0
      ]
+    },
+    "objective_leads": {
+     "blood": 20,
+     "dragon": -931,
+     "grubs": -1389,
+     "tower": 934,
+     "herald": 4718,
+     "baron": 11594
     }
    },
    {
@@ -4593,6 +4853,14 @@
       0,
       2
      ]
+    },
+    "objective_leads": {
+     "blood": 0,
+     "dragon": 426,
+     "grubs": 2106,
+     "tower": 4002,
+     "herald": 1868,
+     "baron": 403
     }
    },
    {
@@ -4727,6 +4995,14 @@
       0,
       1
      ]
+    },
+    "objective_leads": {
+     "blood": 61,
+     "dragon": -1482,
+     "grubs": -2229,
+     "tower": -3318,
+     "herald": -3925,
+     "baron": -5477
     }
    },
    {
@@ -4864,6 +5140,14 @@
       0,
       6
      ]
+    },
+    "objective_leads": {
+     "blood": -212,
+     "dragon": -1650,
+     "grubs": -2580,
+     "tower": -3096,
+     "herald": -3770,
+     "baron": -6332
     }
    },
    {
@@ -4999,6 +5283,14 @@
       0,
       1
      ]
+    },
+    "objective_leads": {
+     "blood": -159,
+     "dragon": -360,
+     "grubs": -616,
+     "tower": 909,
+     "herald": 1867,
+     "baron": -1655
     }
    },
    {
@@ -5134,6 +5426,14 @@
       0,
       1
      ]
+    },
+    "objective_leads": {
+     "blood": 14,
+     "dragon": 626,
+     "grubs": 931,
+     "tower": 424,
+     "herald": 818,
+     "baron": 2297
     }
    },
    {
@@ -5269,6 +5569,14 @@
       1,
       2
      ]
+    },
+    "objective_leads": {
+     "blood": 0,
+     "dragon": 258,
+     "grubs": 398,
+     "tower": 252,
+     "herald": -267,
+     "baron": -196
     }
    },
    {
@@ -5403,6 +5711,14 @@
       0,
       1
      ]
+    },
+    "objective_leads": {
+     "blood": -4,
+     "dragon": -1386,
+     "grubs": -1386,
+     "tower": 1370,
+     "herald": 130,
+     "baron": -4074
     }
    },
    {
@@ -5539,6 +5855,14 @@
       3,
       0
      ]
+    },
+    "objective_leads": {
+     "blood": -25,
+     "grubs": -1093,
+     "dragon": -310,
+     "tower": -1648,
+     "herald": -2460,
+     "baron": -2743
     }
    },
    {
@@ -5674,6 +5998,14 @@
       1,
       0
      ]
+    },
+    "objective_leads": {
+     "blood": -10,
+     "dragon": 1054,
+     "grubs": 1866,
+     "tower": 2372,
+     "herald": 2713,
+     "baron": 6160
     }
    },
    {
@@ -5808,6 +6140,14 @@
       3,
       0
      ]
+    },
+    "objective_leads": {
+     "blood": 5,
+     "dragon": 2624,
+     "grubs": 1127,
+     "tower": 1220,
+     "herald": 5410,
+     "baron": 8767
     }
    },
    {
@@ -5942,6 +6282,13 @@
       0,
       0
      ]
+    },
+    "objective_leads": {
+     "blood": -87,
+     "dragon": 365,
+     "grubs": -1402,
+     "tower": 2765,
+     "herald": 3399
     }
    },
    {
@@ -6077,6 +6424,14 @@
       1,
       3
      ]
+    },
+    "objective_leads": {
+     "blood": -465,
+     "grubs": -1041,
+     "dragon": -1325,
+     "tower": -2860,
+     "herald": -5560,
+     "baron": -7138
     }
    },
    {
@@ -6212,6 +6567,14 @@
       0,
       2
      ]
+    },
+    "objective_leads": {
+     "blood": 10,
+     "dragon": 689,
+     "grubs": 56,
+     "tower": -2333,
+     "herald": -2900,
+     "baron": -914
     }
    },
    {
@@ -6349,6 +6712,14 @@
       1,
       3
      ]
+    },
+    "objective_leads": {
+     "blood": 0,
+     "dragon": 607,
+     "grubs": 1913,
+     "tower": 702,
+     "herald": 702,
+     "baron": -3115
     }
    },
    {
@@ -6484,6 +6855,14 @@
       0,
       1
      ]
+    },
+    "objective_leads": {
+     "blood": 13,
+     "grubs": 1875,
+     "dragon": 1875,
+     "tower": 483,
+     "herald": 2729,
+     "baron": 198
     }
    },
    {
@@ -6619,6 +6998,14 @@
       0,
       1
      ]
+    },
+    "objective_leads": {
+     "blood": -20,
+     "dragon": -709,
+     "grubs": -233,
+     "tower": 988,
+     "herald": 2338,
+     "baron": 404
     }
    },
    {
@@ -6754,6 +7141,14 @@
       2,
       0
      ]
+    },
+    "objective_leads": {
+     "blood": 0,
+     "dragon": 795,
+     "grubs": 1092,
+     "tower": 4221,
+     "herald": 5442,
+     "baron": 10370
     }
    },
    {
@@ -6890,6 +7285,14 @@
       3,
       0
      ]
+    },
+    "objective_leads": {
+     "blood": 30,
+     "dragon": -403,
+     "grubs": -1904,
+     "tower": -3097,
+     "herald": -3345,
+     "baron": -1612
     }
    },
    {
@@ -7024,6 +7427,14 @@
       0,
       2
      ]
+    },
+    "objective_leads": {
+     "blood": -132,
+     "dragon": -488,
+     "grubs": 9,
+     "tower": -903,
+     "herald": -1258,
+     "baron": -6317
     }
    },
    {
@@ -7158,6 +7569,14 @@
       2,
       0
      ]
+    },
+    "objective_leads": {
+     "blood": 0,
+     "dragon": -12,
+     "grubs": -373,
+     "tower": -24,
+     "herald": -2455,
+     "baron": -1445
     }
    },
    {
@@ -7294,6 +7713,14 @@
       1,
       0
      ]
+    },
+    "objective_leads": {
+     "blood": 5,
+     "dragon": -408,
+     "grubs": -66,
+     "tower": 2458,
+     "herald": 2458,
+     "baron": 5874
     }
    },
    {
@@ -7429,6 +7856,14 @@
       0,
       0
      ]
+    },
+    "objective_leads": {
+     "blood": 58,
+     "dragon": -362,
+     "grubs": 1404,
+     "tower": 3551,
+     "herald": 3680,
+     "baron": 6165
     }
    },
    {
@@ -7566,6 +8001,14 @@
       2,
       1
      ]
+    },
+    "objective_leads": {
+     "blood": -142,
+     "dragon": -1275,
+     "grubs": 67,
+     "tower": -2458,
+     "herald": -1908,
+     "baron": -1175
     }
    },
    {
@@ -7702,6 +8145,14 @@
       1,
       1
      ]
+    },
+    "objective_leads": {
+     "blood": -26,
+     "grubs": 827,
+     "dragon": 564,
+     "tower": 564,
+     "herald": 2238,
+     "baron": 475
     }
    },
    {
@@ -7837,6 +8288,14 @@
       0,
       2
      ]
+    },
+    "objective_leads": {
+     "blood": 0,
+     "dragon": -820,
+     "grubs": -2294,
+     "herald": -8076,
+     "tower": -8076,
+     "baron": -7162
     }
    },
    {
@@ -7971,6 +8430,14 @@
       0,
       1
      ]
+    },
+    "objective_leads": {
+     "blood": -5,
+     "grubs": -552,
+     "dragon": -552,
+     "tower": -1454,
+     "herald": -1285,
+     "baron": -6177
     }
    },
    {
@@ -8106,6 +8573,14 @@
       0,
       3
      ]
+    },
+    "objective_leads": {
+     "blood": 131,
+     "grubs": 732,
+     "dragon": 1167,
+     "herald": -710,
+     "tower": -710,
+     "baron": -8582
     }
    },
    {
@@ -8240,6 +8715,14 @@
       0,
       1
      ]
+    },
+    "objective_leads": {
+     "blood": -20,
+     "dragon": -226,
+     "grubs": 291,
+     "tower": -3224,
+     "herald": -3224,
+     "baron": -8815
     }
    }
   ],

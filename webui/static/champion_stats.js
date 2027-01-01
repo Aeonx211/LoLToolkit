@@ -7,7 +7,16 @@
 const CS_ROLES = ["TOP", "JUNGLE", "MIDDLE", "BOTTOM", "UTILITY"];
 const CS_ROLE_NAMES = { TOP: "Top", JUNGLE: "Jungle", MIDDLE: "Mid", BOTTOM: "ADC", UTILITY: "Support" };
 const csRole = (role) => CS_ROLE_NAMES[role] || "no role";
-const CS = { data: null, stack: [], sort: {}, minGames: 5, patchFrom: "", patchTo: "" };
+const CS = { data: null, stack: [], sort: {}, minGames: 5, patchFrom: "", patchTo: "", objState: "all" };
+
+// Game state when an objective first fell, from our team's gold lead at the minute before (rows' objective_leads).
+// Objectives mostly go to the team already winning; comparing within one state asks whether taking it helped.
+const CS_LEAD = 1000;
+const CS_STATES = [["all", "Any time"], ["ahead", "Ahead"], ["even", "Even"], ["behind", "Behind"]];
+const csState = (lead) => (lead >= CS_LEAD ? "ahead" : lead <= -CS_LEAD ? "behind" : "even");
+const csLeadOk = (r, obj) => CS.objState === "all"
+  || (r.objective_leads != null && r.objective_leads[obj] != null && csState(r.objective_leads[obj]) === CS.objState);
+const csStateNote = () => `taken while ${CS.objState}`;
 
 // ---------- cuts -------------------------------------------------------------------------------------------
 // A cut groups games by `keys(row)` (a list, usually of one). `multi` cuts can hold several keys per game (e.g.
@@ -64,18 +73,29 @@ function csCuts(rows) {
     cut("page", "runes", "Full rune pages (used ≥ min games)", (r) => one(r.page),
         (k) => k.split("-").map((id) => CS.data.names?.shards?.[id] || csRune(id)).join(", "),
         { short: "Page", hideThin: true, wide: true }),
-    cut("pace5", "pace", "Camp pace at 5:00", csPaceKey("5"), String, { short: "Pace 5:00" }),
-    cut("pace10", "pace", "Camp pace at 10:00", csPaceKey("10"), String, { short: "Pace 10:00" }),
-    cut("blood", "objectives", "First blood", csSideKey("first_blood"), (k) => CS_SIDE[k]),
-    cut("tower", "objectives", "First tower", csSideKey("first_tower"), (k) => CS_SIDE[k]),
-    cut("dragon", "objectives", "First dragon", csSideKey("first_dragon"), (k) => CS_SIDE[k]),
-    cut("herald", "objectives", "First herald", csSideKey("first_herald"), (k) => CS_SIDE[k]),
-    cut("grubs", "objectives", "Void grubs (us–them)", csScore("grubs"), String, { short: "Grubs", order: csScoreOrder }),
-    cut("baron", "objectives", "First baron", csSideKey("first_baron"), (k) => CS_SIDE[k]),
-    cut("barons", "objectives", "Barons (us–them)", csScore("barons"), String, { short: "Barons", order: csScoreOrder }),
+    // Camp pace only means something for a jungler (it compares against the enemy in your role).
+    ...(mine === "JUNGLE" ? [
+      cut("pace5", "pace", "Camp pace at 5:00", csPaceKey("5"), String, { short: "Pace 5:00" }),
+      cut("pace10", "pace", "Camp pace at 10:00", csPaceKey("10"), String, { short: "Pace 10:00" })] : []),
+    // `lead`: which first take the "Objectives taken while" toggle judges the game state at.
+    cut("blood", "objectives", "First blood", csSideKey("first_blood"), (k) => CS_SIDE[k], { lead: "blood" }),
+    cut("tower", "objectives", "First tower", csSideKey("first_tower"), (k) => CS_SIDE[k], { lead: "tower" }),
+    cut("dragon", "objectives", "First dragon", csSideKey("first_dragon"), (k) => CS_SIDE[k], { lead: "dragon" }),
+    cut("herald", "objectives", "First herald", csSideKey("first_herald"), (k) => CS_SIDE[k], { lead: "herald" }),
+    cut("grubs", "objectives", "Void grubs (us–them)", csScore("grubs"), String,
+        { short: "Grubs", order: csScoreOrder, lead: "grubs" }),
+    cut("baron", "objectives", "First baron", csSideKey("first_baron"), (k) => CS_SIDE[k], { lead: "baron" }),
+    cut("barons", "objectives", "Barons (us–them)", csScore("barons"), String,
+        { short: "Barons", order: csScoreOrder, lead: "baron" }),
     cut("length", "length", "Game length (minutes)", (r) => one(r.length), String,
         { short: "Length", order: (a, b) => CS_LENGTH_ORDER.indexOf(a.key) - CS_LENGTH_ORDER.indexOf(b.key) }),
   );
+  // An objective cut only holds games in the chosen state, in its table and as a filter alike.
+  for (const c of cuts) {
+    if (!c.lead) continue;
+    const keys = c.keys;
+    c.keys = (r) => (csLeadOk(r, c.lead) ? keys(r) : []);
+  }
   return cuts;
 }
 
@@ -110,7 +130,9 @@ function csWilson(wins, games, z = 1.96) {
 }
 
 function csComputeCut(cut) {
-  const base = csFiltered(cut.multi ? null : cut.id);
+  // Δ and pick % compare within the games the cut can hold, so a state-filtered objective isn't measured against
+  // games outside that state.
+  const base = csFiltered(cut.multi ? null : cut.id).filter((r) => !cut.lead || csLeadOk(r, cut.lead));
   const baseWins = base.filter((r) => r.win).length;
   const baseWr = base.length ? baseWins / base.length : 0;
   const groups = new Map();
@@ -145,7 +167,8 @@ function csChips() {
   return h("div", { class: "cs-chips" },
     CS.stack.map((e) => {
       const cut = csCut(e.cut);
-      return h("span", { class: "chip" }, `${cut.short}: ${cut.label(e.key)}`,
+      const note = cut.lead && CS.objState !== "all" ? ` (${csStateNote()})` : "";
+      return h("span", { class: "chip" }, `${cut.short}: ${cut.label(e.key)}${note}`,
         h("button", { class: "chip-x", title: "Remove", onclick: () => csToggle(cut, e.key) }, "×"));
     }),
     h("button", { class: "small", onclick: () => { CS.stack = []; csRender(); csSaveView(); } }, "Clear all"));
@@ -190,7 +213,7 @@ function csTable(cut) {
   };
   const selected = (key) => CS.stack.some((e) => e.cut === cut.id && e.key === key);
   return h("div", { class: cut.wide ? "card cs-cut cs-span" : "card cs-cut" },
-    h("h3", null, cut.title),
+    h("h3", null, cut.title, cut.lead && CS.objState !== "all" ? h("span", { class: "chip" }, csStateNote()) : null),
     h("table", { class: "cs-table" },
       h("thead", null, h("tr", null, CS_COLUMNS.map(([col, label]) =>
         h("th", { class: sort.col === col ? "sorted" : null, onclick: () => setSort(col) },
@@ -264,6 +287,7 @@ function csRuneValues(rows) {
 }
 
 function csPaceTable(rows) {
+  if (csMainRole(CS.data.rows) !== "JUNGLE") return null;
   const marks = ["3", "5", "8", "10"].filter((m) => rows.some((r) => r.pace?.[m]));
   if (!marks.length) return null;
   const [wins, losses] = csSplit(rows);
@@ -296,7 +320,7 @@ function csObjectiveTotals(rows) {
   const side = (set, name, i) => csAvg(set, (r) => r.objectives[name]?.[i]);
   return h("div", { class: "card cs-cut cs-wide" },
     h("h3", null, "Objectives per game"),
-    h("p", { class: "muted" }, "Average taken by your team – the enemy team."),
+    h("p", { class: "muted" }, "Average taken by your team – the enemy team. Whole games: the “Objectives taken while” toggle doesn't apply here."),
     h("table", { class: "cs-table static" },
       h("thead", null, h("tr", null, ["", "All games", "Wins", "Losses"].map((t) => h("th", null, t)))),
       h("tbody", null, CS_TEAM_OBJECTIVES.map(([name, label]) => h("tr", null, h("td", null, label),
@@ -310,37 +334,198 @@ function csObjectiveTotals(rows) {
 const CS_EXTRAS = { builds: [csPaths], runes: [], pace: [csPaceTable], objectives: [csObjectiveTotals] };
 const CS_EXTRAS_AFTER = { runes: [csRuneValues] };
 
+// ---------- highlights ---------------------------------------------------------------------------------------
+// Automatic findings for the games on screen. Win rates use add-one smoothing for the spread so 3–0 isn't treated
+// as certain; z is the gap divided by its standard error.
+const csSmooth = (wins, games) => (wins + 1) / (games + 2);
+function csGapStats(a, b) {
+  const wa = a.filter((r) => r.win).length, wb = b.filter((r) => r.win).length;
+  const pa = csSmooth(wa, a.length), pb = csSmooth(wb, b.length);
+  const gap = wa / a.length - wb / b.length;
+  const variance = (pa * (1 - pa)) / a.length + (pb * (1 - pb)) / b.length;
+  return { gap, variance, z: gap / Math.sqrt(variance), a: [wa, a.length], b: [wb, b.length] };
+}
+
+// Objectives: did taking it (1) vs the enemy taking it (0) go with winning, and does that survive comparing games
+// that were in the same state (ahead / even / behind) when it fell? The adjusted gap is the inverse-variance
+// weighted average of the within-state gaps.
+const CS_HIGHLIGHT_OBJECTIVES = [
+  ["First blood", "blood", (r) => r.first_blood], ["First tower", "tower", (r) => r.first_tower],
+  ["First dragon", "dragon", (r) => r.first_dragon], ["First herald", "herald", (r) => r.first_herald],
+  ["Void grubs (taking more than the enemy)", "grubs",
+   (r) => (!r.objectives?.grubs ? null : r.objectives.grubs[0] > r.objectives.grubs[1] ? "us"
+     : r.objectives.grubs[0] < r.objectives.grubs[1] ? "them" : null)],
+  ["First baron", "baron", (r) => r.first_baron],
+];
+const CS_HIGHLIGHT_MIN_SIDE = 4;  // games needed on each side (overall, and per state to count that state)
+
+function csObjectiveFinding([title, lead, side], rows) {
+  const known = rows.filter((r) => r.objective_leads?.[lead] != null && (side(r) === "us" || side(r) === "them"));
+  const us = known.filter((r) => side(r) === "us"), them = known.filter((r) => side(r) === "them");
+  if (us.length < CS_HIGHLIGHT_MIN_SIDE || them.length < CS_HIGHLIGHT_MIN_SIDE) return null;
+  const raw = csGapStats(us, them);
+  let weight = 0, sum = 0, used = 0;
+  const states = [];
+  for (const state of ["ahead", "even", "behind"]) {
+    const a = us.filter((r) => csState(r.objective_leads[lead]) === state);
+    const b = them.filter((r) => csState(r.objective_leads[lead]) === state);
+    if (a.length < 2 || b.length < 2) continue;
+    const s = csGapStats(a, b);
+    weight += 1 / s.variance;
+    sum += s.gap / s.variance;
+    used += a.length + b.length;
+    states.push([state, s]);
+  }
+  const adj = weight ? { gap: sum / weight, z: sum / Math.sqrt(weight) } : null;
+  return { title, lead, raw, adj, states, used };
+}
+
+const csRec = ([w, n]) => `${w}–${n - w}`;
+const csPts = (gap) => `${gap > 0 ? "+" : ""}${Math.round(gap * 100)} pts`;
+
+function csObjectiveLine(f) {
+  const rawText = `${pct(f.raw.a[0] / f.raw.a[1])} when you took it (${csRec(f.raw.a)}) vs ${pct(f.raw.b[0] / f.raw.b[1])} when they did (${csRec(f.raw.b)})`;
+  const perState = f.states.map(([state, s]) => `${state} ${csPts(s.gap)}`).join(", ");
+  if (f.adj && f.adj.z >= 1.5 && f.adj.gap > 0) {
+    const every = f.states.length >= 2 && f.states.every(([, s]) => s.gap > 0);
+    return { kind: "good", text: [h("b", null, f.title), every ? ": helps whether you were ahead, even or behind. " : ": still helps at the same game state. ",
+      rawText, `; at the same state ${csPts(f.adj.gap)} (${perState}).`] };
+  }
+  if (f.raw.z >= 2 && (!f.adj || f.adj.z < 1 || f.adj.gap < f.raw.gap / 2)) {
+    return { kind: "warn", text: [h("b", null, f.title), ": mostly a sign you were already winning. ", rawText,
+      f.adj ? `, but at the same game state only ${csPts(f.adj.gap)} (${perState}; ${f.used} games).` : "."] };
+  }
+  if (f.adj && f.adj.z <= -1.5) {
+    return { kind: "bad", text: [h("b", null, f.title), ": taking it hasn't paid off at the same game state. ", rawText,
+      `; at the same state ${csPts(f.adj.gap)} (${perState}).`] };
+  }
+  if (f.raw.z >= 2) {
+    return { kind: "unclear", text: [h("b", null, f.title), ": can't tell yet whether it helps or you were already winning. ",
+      rawText, f.adj ? `; at the same state ${csPts(f.adj.gap)} (${perState}), from too few comparable games.` : "."] };
+  }
+  return null;
+}
+
+// Other rows: win rate in the row's games vs the rest of the games on screen. At most one per table (two-value
+// tables like camp pace are mirror images), strongest first, skipping a row whose games mostly are a stronger
+// row's (the same item as "Item 3", "Has item" and in a path).
+const csOverlap = (a, b) => {  // share of the smaller set's games that are in the other
+  const inA = new Set(a);
+  return b.filter((r) => inA.has(r)).length / Math.min(a.length, b.length);
+};
+function csRowFindings(rows, cuts) {
+  const minGames = Math.max(CS.minGames, 6);
+  const best = new Map();
+  for (const cut of cuts) {
+    if (cut.lead) continue;
+    const groups = new Map();
+    for (const r of rows) for (const key of new Set(cut.keys(r))) {
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(r);
+    }
+    for (const [key, games] of groups) {
+      const inRow = new Set(games), rest = rows.filter((r) => !inRow.has(r));
+      if (games.length < minGames || rest.length < minGames) continue;
+      const s = csGapStats(games, rest);
+      if (Math.abs(s.z) < 1.8 || Math.abs(s.gap) < 0.12) continue;
+      if (!best.has(cut.id) || Math.abs(s.z) > Math.abs(best.get(cut.id).s.z)) best.set(cut.id, { cut, key, s, games });
+    }
+  }
+  const kept = [];
+  for (const f of [...best.values()].sort((x, y) => Math.abs(y.s.z) - Math.abs(x.s.z))) {
+    if (kept.length < 6 && !kept.some((k) => csOverlap(k.games, f.games) >= 0.8)) kept.push(f);
+  }
+  return kept;
+}
+
+function csHighlights(rows, cuts) {
+  if (rows.length < 15) return null;
+  const objectives = CS_HIGHLIGHT_OBJECTIVES.map((o) => csObjectiveFinding(o, rows)).filter(Boolean)
+    .map(csObjectiveLine).filter(Boolean);
+  const others = csRowFindings(rows, cuts);
+  const icon = { good: "✓", warn: "⚠", bad: "✗", unclear: "?" };
+  const items = [
+    ...objectives.map((o) => h("li", { class: `cs-hl-${o.kind}` }, h("span", { class: "cs-hl-icon" }, icon[o.kind]), o.text)),
+    ...others.map(({ cut, key, s }) => h("li", {
+      class: `cs-hl-row ${s.gap > 0 ? "cs-hl-good" : "cs-hl-bad"}`, title: "Click to filter to these games",
+      onclick: () => csToggle(cut, key),
+    }, h("span", { class: "cs-hl-icon" }, s.gap > 0 ? "▲" : "▼"), h("b", null, `${cut.short}: ${cut.label(key)}`),
+      ` ${pct(s.a[0] / s.a[1])} (${csRec(s.a)}) vs ${pct(s.b[0] / s.b[1])} in your other games`)),
+  ];
+  return h("div", { class: "card cs-highlights" },
+    h("h3", null, "Highlights"),
+    items.length ? h("ul", null, items) : h("p", { class: "muted" }, "Nothing stands out clearly in these games yet."),
+    h("p", { class: "muted" }, `From the ${rows.length} games on screen. With this few games, treat these as leads to check, not proof; they follow your filters and patch range.`));
+}
+
+// What the columns, colours and toggle mean. Starts closed; the open state is remembered.
+function csKey() {
+  const item = (term, text) => h("li", null, h("b", null, term), ` ${text}`);
+  const key = h("details", { class: "card cs-key" },
+    h("summary", null, "Key: what the numbers mean"),
+    h("ul", null,
+      item("Games / W–L / Win %:", "games in that row, and how many you won."),
+      item("Δ:", "that row's win % minus the win % of all games in the table. Green is better than usual, red worse."),
+      item("Pick %:", "share of the table's games in that row."),
+      item("Score:", "win rate adjusted for sample size (lower bound of the 95% Wilson interval), so 2–0 doesn't outrank 30–15. Tables sort by it unless you click a header."),
+      item("Faded rows:", "fewer games than Min games; treat them as noise."),
+      item("Click a row", "to filter every table to those games; click more rows to stack filters, × on a chip to remove one."),
+      item("us–them:", "your team's count first, e.g. grubs 2–1 means your team took two and the enemy one."),
+      item("Objectives taken while:", `limits the objective tables to games where your team was Ahead (≥ ${CS_LEAD} gold lead), Even (within ${CS_LEAD}) or Behind (≥ ${CS_LEAD} down) at the minute before that objective was first taken, by either team. Objectives usually go to the team already winning, so "Any time" mixes "it helped" with "we were winning anyway"; comparing We took it vs They took it within Even shows the objective's own effect better.`),
+      item("Camp pace Ahead / Behind:", "your jungle monsters vs the enemy jungler's at that minute."),
+      item("Highlights:", "found automatically. ✓ an objective that still goes with winning when you compare games in the same state; ⚠ one whose big win rate mostly comes from already being ahead; ? one with a big win rate but too few comparable games to tell which; ▲ / ▼ rows that win clearly more or less than your other games (click to filter). Only gaps unlikely to be chance at this sample size are shown.")));
+  key.open = saved.get("champstats:key", "") === "open";
+  key.addEventListener("toggle", () => saved.set("champstats:key", key.open ? "open" : ""));
+  return key;
+}
+
+function csStateToggle() {
+  return h("div", { class: "cs-toggle" }, h("span", { class: "muted" }, "Objectives taken while: "),
+    CS_STATES.map(([state, label]) => h("button", {
+      type: "button", class: CS.objState === state ? "small on" : "small",
+      onclick: () => { CS.objState = state; csRender(); csSaveView(); },
+    }, label)));
+}
+
 function csRender() {
   const out = $("#cs-out");
   if (!CS.data) return out.replaceChildren();
   const rows = csFiltered();
   const total = csSlice().length;
   const cuts = csCuts(CS.data.rows);
+  const sections = CS_SECTIONS.map(([id, title]) => {
+    const before = (CS_EXTRAS[id] || []).map((f) => f(rows)).filter(Boolean);
+    const tables = cuts.filter((c) => c.section === id).map(csTable).filter(Boolean);
+    const after = (CS_EXTRAS_AFTER[id] || []).map((f) => f(rows)).filter(Boolean);
+    if (!before.length && !tables.length && !after.length) return null;
+    return [id, title, h("section", { class: "cs-section", id: `cs-sec-${id}` }, h("h2", null, title), before,
+                         h("div", { class: "cs-grid" }, tables), after)];
+  }).filter(Boolean);
   fill(out,
+    csKey(),
+    h("nav", { class: "cs-jump" }, h("span", { class: "muted" }, "Jump to: "),
+      sections.map(([id, title]) => h("a", { href: `#cs-sec-${id}` }, title))),
+    csStateToggle(),
     csChips(),
     h("div", { class: "cs-banner muted" }, CS.stack.length ? `${rows.length} of ${total} games match` : `${total} games`,
       ` · ${CS.data.riot_id} on ${champName(CS.data.champion)}`),
     csSummary(rows),
-    CS_SECTIONS.map(([id, title]) => {
-      const before = (CS_EXTRAS[id] || []).map((f) => f(rows)).filter(Boolean);
-      const tables = cuts.filter((c) => c.section === id).map(csTable).filter(Boolean);
-      const after = (CS_EXTRAS_AFTER[id] || []).map((f) => f(rows)).filter(Boolean);
-      if (!before.length && !tables.length && !after.length) return null;
-      return h("section", { class: "cs-section" }, h("h2", null, title), before, h("div", { class: "cs-grid" }, tables), after);
-    }));
+    csHighlights(rows, cuts),
+    sections.map((s) => s[2]));
 }
 
 // ---------- slice controls & persistence ------------------------------------------------------------------
 function csSaveView() {
   saved.set("champstats:view", JSON.stringify({ stack: CS.stack, sort: CS.sort, minGames: CS.minGames,
-                                                patchFrom: CS.patchFrom, patchTo: CS.patchTo }));
+                                                patchFrom: CS.patchFrom, patchTo: CS.patchTo, objState: CS.objState }));
 }
 
 function csRestoreView() {
   try {
     const v = JSON.parse(saved.get("champstats:view", "{}"));
     Object.assign(CS, { stack: v.stack || [], sort: v.sort || {}, minGames: v.minGames || 5,
-                        patchFrom: v.patchFrom || "", patchTo: v.patchTo || "" });
+                        patchFrom: v.patchFrom || "", patchTo: v.patchTo || "",
+                        objState: CS_STATES.some(([s]) => s === v.objState) ? v.objState : "all" });
   } catch { /* corrupt entry: keep defaults */ }
   const known = new Set(csCuts(CS.data.rows).map((c) => c.id));
   CS.stack = CS.stack.filter((e) => known.has(e.cut));

@@ -1,7 +1,7 @@
 """Write the Champion Stats tab as one self-contained HTML file, with the game rows built in, so it opens with no
 server (e.g. on a phone):
 
-    python -m champion_stats.export "Name#TAG" Champion [--queue solo|flex|both] [-o champion_stats.html]
+    python -m champion_stats.export "Name#TAG" Champion [--queue solo|flex|both] [--games 100] [-o champion_stats.html]
                                     [--save-data snapshots/champion_stats/NAME.json]
     python -m champion_stats.export --from-data snapshots/champion_stats [MORE.json ...] [-o champion_stats.html]
 
@@ -19,7 +19,7 @@ from pathlib import Path
 
 from data_layer import DataDragon, DataLayer, load_settings
 
-from .service import QUEUES, load_rows
+from .service import DEFAULT_TARGET, QUEUES, load_rows
 
 STATIC = Path(__file__).resolve().parent.parent / "webui" / "static"
 # app.js's helper section (h, fill, pct, champName, saved, cache, ...) ends where its tab code starts.
@@ -154,6 +154,8 @@ def main(argv=None):
     parser.add_argument("riot_id", nargs="?")
     parser.add_argument("champion", nargs="?")
     parser.add_argument("--queue", choices=list(QUEUES), default="solo")
+    parser.add_argument("--games", type=int, default=DEFAULT_TARGET,
+                        help=f"most recent games on the champion to keep (default {DEFAULT_TARGET})")
     parser.add_argument("-o", "--output", default="champion_stats.html")
     parser.add_argument("--save-data", metavar="JSON", help="also write the page's data to this snapshot file")
     parser.add_argument("--from-data", metavar="JSON", nargs="+",
@@ -168,7 +170,7 @@ def main(argv=None):
         if not (args.riot_id and args.champion):
             parser.error("give a Riot ID and champion, or --from-data")
         dd = DataDragon(load_settings().cache_dir)
-        data = load_rows(DataLayer.from_env(), args.riot_id, args.champion, args.queue,
+        data = load_rows(DataLayer.from_env(), args.riot_id, args.champion, args.queue, target=args.games,
                          progress=lambda m: print(m, file=sys.stderr), dd=dd)
         try:
             champions = {c["id"]: c["name"] for c in dd.champions().values()}

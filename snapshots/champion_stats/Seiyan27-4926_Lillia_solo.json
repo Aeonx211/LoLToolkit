@@ -137,6 +137,14 @@
       1,
       1
      ]
+    },
+    "objective_leads": {
+     "blood": -81,
+     "grubs": -3041,
+     "dragon": -2784,
+     "tower": -2776,
+     "herald": -3331,
+     "baron": -1005
     }
    },
    {
@@ -270,6 +278,14 @@
       0,
       0
      ]
+    },
+    "objective_leads": {
+     "blood": 0,
+     "dragon": 3341,
+     "grubs": 2011,
+     "tower": -473,
+     "herald": -8323,
+     "baron": -7797
     }
    },
    {
@@ -404,6 +420,14 @@
       0,
       3
      ]
+    },
+    "objective_leads": {
+     "blood": 20,
+     "grubs": -99,
+     "dragon": -99,
+     "tower": -1131,
+     "herald": -4483,
+     "baron": -6420
     }
    },
    {
@@ -537,6 +561,14 @@
       0,
       1
      ]
+    },
+    "objective_leads": {
+     "blood": 0,
+     "dragon": -3670,
+     "grubs": -3670,
+     "tower": -5821,
+     "herald": -8553,
+     "baron": -5385
     }
    },
    {
@@ -671,6 +703,14 @@
       0,
       0
      ]
+    },
+    "objective_leads": {
+     "blood": -20,
+     "dragon": 171,
+     "grubs": 750,
+     "tower": 3185,
+     "herald": 558,
+     "baron": -472
     }
    },
    {
@@ -806,6 +846,14 @@
       2,
       0
      ]
+    },
+    "objective_leads": {
+     "blood": -31,
+     "dragon": -401,
+     "grubs": -1206,
+     "tower": -310,
+     "herald": 3113,
+     "baron": 2935
     }
    },
    {
@@ -941,6 +989,14 @@
       1,
       0
      ]
+    },
+    "objective_leads": {
+     "blood": -191,
+     "dragon": -175,
+     "grubs": 1806,
+     "tower": 2481,
+     "herald": 3035,
+     "baron": 3477
     }
    },
    {
@@ -1072,6 +1128,13 @@
       1,
       0
      ]
+    },
+    "objective_leads": {
+     "blood": 35,
+     "dragon": 1370,
+     "grubs": 1370,
+     "tower": 1265,
+     "herald": 4612
     }
    },
    {
@@ -1205,6 +1268,12 @@
       0,
       0
      ]
+    },
+    "objective_leads": {
+     "blood": 0,
+     "grubs": -925,
+     "dragon": -2078,
+     "tower": -3939
     }
    },
    {
@@ -1336,6 +1405,11 @@
       0,
       0
      ]
+    },
+    "objective_leads": {
+     "blood": 15,
+     "dragon": -2660,
+     "grubs": -3047
     }
    },
    {
@@ -1470,6 +1544,14 @@
       0,
       2
      ]
+    },
+    "objective_leads": {
+     "blood": 0,
+     "dragon": 106,
+     "grubs": -274,
+     "tower": -557,
+     "herald": -1699,
+     "baron": -6933
     }
    },
    {
@@ -1606,6 +1688,14 @@
       2,
       0
      ]
+    },
+    "objective_leads": {
+     "blood": 206,
+     "grubs": 371,
+     "dragon": 1041,
+     "herald": 3408,
+     "tower": 2989,
+     "baron": 6056
     }
    },
    {
@@ -1740,6 +1830,14 @@
       2,
       0
      ]
+    },
+    "objective_leads": {
+     "blood": -5,
+     "dragon": -1021,
+     "grubs": -1006,
+     "tower": 69,
+     "herald": 4272,
+     "baron": 7221
     }
    },
    {
@@ -1874,6 +1972,14 @@
       3,
       0
      ]
+    },
+    "objective_leads": {
+     "blood": 15,
+     "grubs": 2305,
+     "dragon": 3534,
+     "tower": 4350,
+     "herald": 3692,
+     "baron": 13790
     }
    },
    {
@@ -2010,6 +2116,14 @@
       1,
       1
      ]
+    },
+    "objective_leads": {
+     "blood": 1,
+     "grubs": -2386,
+     "dragon": -1800,
+     "tower": -1307,
+     "herald": -2742,
+     "baron": -2602
     }
    },
    {
@@ -2143,6 +2257,12 @@
       0,
       0
      ]
+    },
+    "objective_leads": {
+     "blood": 177,
+     "dragon": 2061,
+     "grubs": 2394,
+     "tower": 3678
     }
    },
    {
@@ -2276,6 +2396,13 @@
       0,
       0
      ]
+    },
+    "objective_leads": {
+     "blood": -125,
+     "grubs": -1754,
+     "dragon": -3172,
+     "tower": -5840,
+     "herald": -9538
     }
    },
    {
@@ -2410,6 +2537,13 @@
       0,
       0
      ]
+    },
+    "objective_leads": {
+     "blood": -302,
+     "grubs": 348,
+     "dragon": 1756,
+     "tower": 4726,
+     "herald": 7166
     }
    },
    {
@@ -2545,6 +2679,13 @@
       1,
       0
      ]
+    },
+    "objective_leads": {
+     "blood": 0,
+     "grubs": 420,
+     "tower": 746,
+     "dragon": 746,
+     "herald": 900
     }
    },
    {
@@ -2679,6 +2820,14 @@
       0,
       0
      ]
+    },
+    "objective_leads": {
+     "blood": -20,
+     "dragon": 2307,
+     "grubs": 2407,
+     "tower": 3890,
+     "herald": 5456,
+     "baron": 9343
     }
    },
    {
@@ -2814,6 +2963,14 @@
       3,
       0
      ]
+    },
+    "objective_leads": {
+     "blood": 0,
+     "grubs": 3514,
+     "tower": 4121,
+     "dragon": 5433,
+     "herald": 11422,
+     "baron": 16099
     }
    },
    {
@@ -2949,6 +3106,14 @@
       0,
       0
      ]
+    },
+    "objective_leads": {
+     "blood": 182,
+     "grubs": -447,
+     "dragon": -651,
+     "tower": -27,
+     "herald": 979,
+     "baron": 5402
     }
    },
    {
@@ -3084,6 +3249,14 @@
       2,
       0
      ]
+    },
+    "objective_leads": {
+     "blood": 0,
+     "dragon": -371,
+     "grubs": -642,
+     "tower": 29,
+     "herald": -42,
+     "baron": 356
     }
    },
    {
@@ -3219,6 +3392,14 @@
       1,
       0
      ]
+    },
+    "objective_leads": {
+     "blood": 0,
+     "grubs": 3212,
+     "dragon": 3440,
+     "tower": 3605,
+     "herald": 9198,
+     "baron": 10524
     }
    },
    {
@@ -3354,6 +3535,13 @@
       1,
       0
      ]
+    },
+    "objective_leads": {
+     "blood": 0,
+     "grubs": 1143,
+     "dragon": 1178,
+     "tower": 4677,
+     "herald": 7707
     }
    },
    {
@@ -3487,6 +3675,13 @@
       1,
       0
      ]
+    },
+    "objective_leads": {
+     "blood": 0,
+     "grubs": 4768,
+     "dragon": 6257,
+     "tower": 7468,
+     "herald": 8972
     }
    },
    {
@@ -3622,6 +3817,13 @@
       1,
       0
      ]
+    },
+    "objective_leads": {
+     "blood": -93,
+     "grubs": 2479,
+     "dragon": 398,
+     "tower": 3746,
+     "herald": 3746
     }
    },
    {
@@ -3757,6 +3959,14 @@
       3,
       0
      ]
+    },
+    "objective_leads": {
+     "blood": -62,
+     "grubs": 1789,
+     "tower": 3196,
+     "dragon": 5269,
+     "herald": 5996,
+     "baron": 6739
     }
    },
    {
@@ -3892,6 +4102,14 @@
       1,
       0
      ]
+    },
+    "objective_leads": {
+     "blood": 238,
+     "dragon": 513,
+     "grubs": 678,
+     "tower": 1451,
+     "herald": 1840,
+     "baron": 5521
     }
    },
    {
@@ -4027,6 +4245,14 @@
       0,
       2
      ]
+    },
+    "objective_leads": {
+     "blood": 0,
+     "grubs": 2081,
+     "dragon": 1387,
+     "tower": 807,
+     "herald": -1279,
+     "baron": 352
     }
    },
    {
@@ -4162,6 +4388,14 @@
       2,
       0
      ]
+    },
+    "objective_leads": {
+     "blood": 26,
+     "grubs": 1914,
+     "tower": 4059,
+     "dragon": 4059,
+     "herald": 4917,
+     "baron": 7755
     }
    },
    {
@@ -4298,6 +4532,14 @@
       2,
       0
      ]
+    },
+    "objective_leads": {
+     "blood": 259,
+     "dragon": -833,
+     "grubs": -72,
+     "herald": -551,
+     "tower": -1062,
+     "baron": 2454
     }
    },
    {
@@ -4434,6 +4676,14 @@
       0,
       3
      ]
+    },
+    "objective_leads": {
+     "blood": -77,
+     "dragon": -1449,
+     "grubs": -2252,
+     "tower": -1969,
+     "herald": -1969,
+     "baron": -4310
     }
    },
    {
@@ -4568,6 +4818,14 @@
       2,
       0
      ]
+    },
+    "objective_leads": {
+     "blood": -83,
+     "grubs": -1880,
+     "dragon": -2237,
+     "tower": 641,
+     "herald": 1132,
+     "baron": 6863
     }
    },
    {
@@ -4703,6 +4961,14 @@
       3,
       0
      ]
+    },
+    "objective_leads": {
+     "blood": 35,
+     "grubs": 2901,
+     "dragon": 2717,
+     "tower": 5341,
+     "herald": 7383,
+     "baron": 13677
     }
    },
    {
@@ -4838,6 +5104,14 @@
       0,
       3
      ]
+    },
+    "objective_leads": {
+     "blood": -217,
+     "dragon": 695,
+     "grubs": -926,
+     "tower": 1031,
+     "herald": 942,
+     "baron": -488
     }
    },
    {
@@ -4973,6 +5247,13 @@
       2,
       0
      ]
+    },
+    "objective_leads": {
+     "blood": -23,
+     "dragon": 517,
+     "grubs": 2058,
+     "tower": 2442,
+     "herald": 5757
     }
    },
    {
@@ -5108,6 +5389,14 @@
       2,
       0
      ]
+    },
+    "objective_leads": {
+     "blood": -130,
+     "dragon": -1656,
+     "grubs": -2265,
+     "tower": 1126,
+     "herald": 2634,
+     "baron": 4436
     }
    },
    {
@@ -5243,6 +5532,13 @@
       2,
       0
      ]
+    },
+    "objective_leads": {
+     "blood": -10,
+     "grubs": 3810,
+     "tower": 5061,
+     "dragon": 7500,
+     "herald": 9497
     }
    },
    {
@@ -5379,6 +5675,14 @@
       0,
       3
      ]
+    },
+    "objective_leads": {
+     "blood": 20,
+     "grubs": -1266,
+     "dragon": -1828,
+     "tower": -2713,
+     "herald": -4000,
+     "baron": -2742
     }
    },
    {
@@ -5513,6 +5817,13 @@
       0,
       0
      ]
+    },
+    "objective_leads": {
+     "blood": -136,
+     "grubs": 2655,
+     "dragon": 2572,
+     "tower": 2141,
+     "herald": 3909
     }
    },
    {
@@ -5648,6 +5959,14 @@
       1,
       1
      ]
+    },
+    "objective_leads": {
+     "blood": 20,
+     "dragon": -925,
+     "grubs": -359,
+     "tower": 1754,
+     "herald": 4483,
+     "baron": 227
     }
    },
    {
@@ -5782,6 +6101,14 @@
       2,
       0
      ]
+    },
+    "objective_leads": {
+     "blood": 0,
+     "grubs": 1405,
+     "dragon": 1163,
+     "tower": 2217,
+     "herald": 3297,
+     "baron": 8938
     }
    },
    {
@@ -5918,6 +6245,14 @@
       0,
       3
      ]
+    },
+    "objective_leads": {
+     "blood": 41,
+     "dragon": -46,
+     "grubs": -1267,
+     "tower": -2335,
+     "herald": -5479,
+     "baron": -5516
     }
    },
    {
@@ -6053,6 +6388,14 @@
       1,
       0
      ]
+    },
+    "objective_leads": {
+     "blood": -10,
+     "grubs": -479,
+     "dragon": -1256,
+     "tower": 590,
+     "herald": 3585,
+     "baron": 8763
     }
    },
    {
@@ -6188,6 +6531,14 @@
       2,
       0
      ]
+    },
+    "objective_leads": {
+     "blood": 0,
+     "dragon": -51,
+     "grubs": -273,
+     "tower": 441,
+     "herald": 3382,
+     "baron": 7957
     }
    },
    {
@@ -6321,6 +6672,12 @@
       0,
       0
      ]
+    },
+    "objective_leads": {
+     "blood": -9,
+     "grubs": 2004,
+     "dragon": 2004,
+     "tower": 267
     }
    },
    {
@@ -6456,6 +6813,14 @@
       2,
       1
      ]
+    },
+    "objective_leads": {
+     "blood": 29,
+     "dragon": -464,
+     "grubs": 207,
+     "tower": 2446,
+     "herald": 1678,
+     "baron": -5599
     }
    },
    {
@@ -6592,6 +6957,14 @@
       2,
       1
      ]
+    },
+    "objective_leads": {
+     "blood": 19,
+     "dragon": -224,
+     "grubs": 63,
+     "tower": 933,
+     "herald": 2199,
+     "baron": 1246
     }
    },
    {
@@ -6727,6 +7100,14 @@
       0,
       2
      ]
+    },
+    "objective_leads": {
+     "blood": -10,
+     "grubs": -133,
+     "dragon": 640,
+     "tower": -179,
+     "herald": 2758,
+     "baron": -641
     }
    },
    {
@@ -6860,6 +7241,12 @@
       0,
       0
      ]
+    },
+    "objective_leads": {
+     "blood": 123,
+     "grubs": 2716,
+     "dragon": 2730,
+     "tower": 4017
     }
    },
    {
@@ -6991,6 +7378,12 @@
       0,
       0
      ]
+    },
+    "objective_leads": {
+     "blood": -12,
+     "grubs": -1798,
+     "tower": -5859,
+     "dragon": -5859
     }
    },
    {
@@ -7126,6 +7519,14 @@
       1,
       0
      ]
+    },
+    "objective_leads": {
+     "blood": -195,
+     "dragon": 132,
+     "grubs": -529,
+     "tower": 2955,
+     "herald": 8167,
+     "baron": 10968
     }
    },
    {
@@ -7262,6 +7663,14 @@
       0,
       2
      ]
+    },
+    "objective_leads": {
+     "blood": -1,
+     "dragon": -765,
+     "grubs": -83,
+     "tower": -2081,
+     "herald": -478,
+     "baron": 1762
     }
    },
    {
@@ -7395,6 +7804,12 @@
       0,
       0
      ]
+    },
+    "objective_leads": {
+     "blood": 947,
+     "grubs": 2624,
+     "dragon": 4328,
+     "tower": 5428
     }
    },
    {
@@ -7528,6 +7943,13 @@
       1,
       0
      ]
+    },
+    "objective_leads": {
+     "blood": 0,
+     "grubs": 2691,
+     "dragon": 2691,
+     "tower": 2880,
+     "herald": 4342
     }
    },
    {
@@ -7662,6 +8084,14 @@
       0,
       2
      ]
+    },
+    "objective_leads": {
+     "blood": -259,
+     "grubs": -1624,
+     "dragon": -1804,
+     "tower": -1044,
+     "herald": -2297,
+     "baron": -2712
     }
    },
    {
@@ -7799,6 +8229,14 @@
       2,
       2
      ]
+    },
+    "objective_leads": {
+     "blood": 5,
+     "dragon": 68,
+     "grubs": -356,
+     "tower": 2463,
+     "herald": 2463,
+     "baron": 4043
     }
    },
    {
@@ -7935,6 +8373,14 @@
       2,
       0
      ]
+    },
+    "objective_leads": {
+     "blood": 53,
+     "grubs": -588,
+     "dragon": 455,
+     "tower": 1756,
+     "herald": 1756,
+     "baron": 2788
     }
    },
    {
@@ -8070,6 +8516,14 @@
       1,
       0
      ]
+    },
+    "objective_leads": {
+     "blood": 179,
+     "grubs": 208,
+     "dragon": 3627,
+     "tower": 2122,
+     "herald": 2122,
+     "baron": 10341
     }
    },
    {
@@ -8205,6 +8659,14 @@
       2,
       1
      ]
+    },
+    "objective_leads": {
+     "blood": 0,
+     "grubs": 189,
+     "dragon": 1205,
+     "tower": 2850,
+     "herald": 6379,
+     "baron": 3662
     }
    },
    {
@@ -8341,6 +8803,14 @@
       5,
       0
      ]
+    },
+    "objective_leads": {
+     "blood": -10,
+     "grubs": 3291,
+     "dragon": 2537,
+     "tower": 3436,
+     "herald": 4352,
+     "baron": 9729
     }
    },
    {
@@ -8476,6 +8946,14 @@
       2,
       0
      ]
+    },
+    "objective_leads": {
+     "blood": 20,
+     "dragon": -403,
+     "grubs": 928,
+     "tower": 26,
+     "herald": 1137,
+     "baron": 7008
     }
    },
    {
@@ -8610,6 +9088,14 @@
       2,
       0
      ]
+    },
+    "objective_leads": {
+     "blood": 0,
+     "grubs": -3633,
+     "dragon": -3633,
+     "tower": -4093,
+     "herald": -555,
+     "baron": 3005
     }
    },
    {
@@ -8747,6 +9233,14 @@
       1,
       1
      ]
+    },
+    "objective_leads": {
+     "blood": -194,
+     "grubs": 302,
+     "dragon": -1584,
+     "tower": -1204,
+     "herald": -2252,
+     "baron": -234
     }
    },
    {
@@ -8882,6 +9376,14 @@
       3,
       0
      ]
+    },
+    "objective_leads": {
+     "blood": 227,
+     "grubs": 4028,
+     "tower": 3353,
+     "dragon": 3618,
+     "herald": 7522,
+     "baron": 9730
     }
    },
    {
@@ -9018,6 +9520,14 @@
       3,
       0
      ]
+    },
+    "objective_leads": {
+     "blood": 83,
+     "dragon": -836,
+     "grubs": -598,
+     "tower": -759,
+     "herald": 5152,
+     "baron": 7319
     }
    },
    {
@@ -9151,6 +9661,13 @@
       0,
       0
      ]
+    },
+    "objective_leads": {
+     "blood": -141,
+     "grubs": 100,
+     "dragon": 634,
+     "herald": 3762,
+     "tower": 3417
     }
    },
    {
@@ -9286,6 +9803,14 @@
       2,
       2
      ]
+    },
+    "objective_leads": {
+     "blood": -20,
+     "grubs": 3493,
+     "dragon": 1965,
+     "tower": 1645,
+     "herald": 3982,
+     "baron": 922
     }
    },
    {
@@ -9420,6 +9945,13 @@
       1,
       0
      ]
+    },
+    "objective_leads": {
+     "blood": -5,
+     "dragon": 2197,
+     "grubs": 4119,
+     "tower": 4649,
+     "herald": 9310
     }
    },
    {
@@ -9554,6 +10086,13 @@
       3,
       0
      ]
+    },
+    "objective_leads": {
+     "blood": -263,
+     "dragon": -14,
+     "grubs": -14,
+     "tower": -327,
+     "herald": 6753
     }
    },
    {
@@ -9690,6 +10229,14 @@
       1,
       0
      ]
+    },
+    "objective_leads": {
+     "blood": 0,
+     "dragon": -2076,
+     "grubs": -2062,
+     "tower": -3846,
+     "herald": -2362,
+     "baron": 988
     }
    },
    {
@@ -9827,6 +10374,14 @@
       1,
       1
      ]
+    },
+    "objective_leads": {
+     "blood": 17,
+     "grubs": 1054,
+     "dragon": 648,
+     "tower": 2354,
+     "herald": 2668,
+     "baron": 9792
     }
    },
    {
@@ -9961,6 +10516,14 @@
       1,
       0
      ]
+    },
+    "objective_leads": {
+     "blood": 11,
+     "grubs": 790,
+     "dragon": 707,
+     "tower": 4057,
+     "herald": 6790,
+     "baron": 6633
     }
    },
    {
@@ -10095,6 +10658,14 @@
       2,
       0
      ]
+    },
+    "objective_leads": {
+     "blood": -20,
+     "grubs": 1483,
+     "dragon": 4175,
+     "tower": 5974,
+     "herald": 10020,
+     "baron": 11557
     }
    },
    {
@@ -10228,6 +10799,13 @@
       2,
       0
      ]
+    },
+    "objective_leads": {
+     "blood": 97,
+     "tower": 2421,
+     "grubs": 3176,
+     "dragon": 4348,
+     "herald": 8946
     }
    },
    {
@@ -10363,6 +10941,14 @@
       2,
       0
      ]
+    },
+    "objective_leads": {
+     "blood": 5,
+     "grubs": -677,
+     "dragon": -169,
+     "tower": 698,
+     "herald": 3057,
+     "baron": 3613
     }
    },
    {
@@ -10498,6 +11084,14 @@
       1,
       2
      ]
+    },
+    "objective_leads": {
+     "blood": 5,
+     "grubs": 412,
+     "dragon": -400,
+     "tower": -2593,
+     "herald": -3695,
+     "baron": -250
     }
    },
    {
@@ -10631,6 +11225,12 @@
       0,
       0
      ]
+    },
+    "objective_leads": {
+     "blood": -104,
+     "grubs": 1527,
+     "dragon": 6095,
+     "tower": 6702
     }
    },
    {
@@ -10767,6 +11367,14 @@
       0,
       1
      ]
+    },
+    "objective_leads": {
+     "blood": 0,
+     "dragon": 951,
+     "grubs": 878,
+     "tower": -667,
+     "herald": 1359,
+     "baron": 1822
     }
    },
    {
@@ -10901,6 +11509,13 @@
       0,
       0
      ]
+    },
+    "objective_leads": {
+     "blood": 87,
+     "grubs": -735,
+     "dragon": 2301,
+     "tower": 2963,
+     "herald": 2455
     }
    },
    {
@@ -11035,6 +11650,14 @@
       2,
       0
      ]
+    },
+    "objective_leads": {
+     "blood": -5,
+     "grubs": 2884,
+     "dragon": 1985,
+     "tower": 2980,
+     "herald": 7418,
+     "baron": 9228
     }
    },
    {
@@ -11169,6 +11792,14 @@
       2,
       0
      ]
+    },
+    "objective_leads": {
+     "blood": -276,
+     "dragon": 685,
+     "grubs": 1126,
+     "tower": 5070,
+     "herald": 10076,
+     "baron": 10053
     }
    },
    {
@@ -11303,6 +11934,13 @@
       3,
       0
      ]
+    },
+    "objective_leads": {
+     "blood": -148,
+     "grubs": 4114,
+     "dragon": 7313,
+     "tower": 7082,
+     "herald": 10076
     }
    },
    {
@@ -11438,6 +12076,14 @@
       1,
       0
      ]
+    },
+    "objective_leads": {
+     "blood": 5,
+     "dragon": -254,
+     "grubs": -622,
+     "tower": 508,
+     "herald": -623,
+     "baron": 9825
     }
    },
    {
@@ -11571,6 +12217,12 @@
       0,
       0
      ]
+    },
+    "objective_leads": {
+     "blood": 20,
+     "grubs": 2552,
+     "dragon": 3804,
+     "tower": 5455
     }
    },
    {
@@ -11705,6 +12357,14 @@
       2,
       0
      ]
+    },
+    "objective_leads": {
+     "blood": 351,
+     "dragon": -404,
+     "grubs": -9,
+     "tower": 2193,
+     "herald": 3346,
+     "baron": 3522
     }
    },
    {
@@ -11839,6 +12499,13 @@
       2,
       0
      ]
+    },
+    "objective_leads": {
+     "blood": -20,
+     "dragon": 3484,
+     "grubs": 3484,
+     "tower": 6257,
+     "herald": 9938
     }
    },
    {
@@ -11973,6 +12640,13 @@
       0,
       0
      ]
+    },
+    "objective_leads": {
+     "blood": -198,
+     "grubs": 732,
+     "tower": 2447,
+     "dragon": 3550,
+     "herald": 8343
     }
    },
    {
@@ -12107,6 +12781,14 @@
       3,
       0
      ]
+    },
+    "objective_leads": {
+     "blood": -10,
+     "grubs": 3841,
+     "dragon": 3841,
+     "tower": 6084,
+     "herald": 10667,
+     "baron": 15451
     }
    },
    {
@@ -12243,6 +12925,13 @@
       2,
       0
      ]
+    },
+    "objective_leads": {
+     "blood": -5,
+     "dragon": -1214,
+     "grubs": -492,
+     "tower": -890,
+     "herald": 1386
     }
    },
    {
@@ -12379,6 +13068,14 @@
       3,
       0
      ]
+    },
+    "objective_leads": {
+     "blood": 5,
+     "dragon": -1129,
+     "grubs": -832,
+     "tower": 654,
+     "herald": 3395,
+     "baron": 8939
     }
    },
    {
@@ -12513,6 +13210,13 @@
       0,
       0
      ]
+    },
+    "objective_leads": {
+     "blood": 48,
+     "grubs": 3548,
+     "tower": 4636,
+     "herald": 9952,
+     "dragon": 11382
     }
    },
    {
@@ -12648,6 +13352,13 @@
       0,
       0
      ]
+    },
+    "objective_leads": {
+     "blood": 21,
+     "grubs": -489,
+     "dragon": 1487,
+     "tower": 2545,
+     "herald": 6322
     }
    },
    {
@@ -12782,6 +13493,14 @@
       1,
       0
      ]
+    },
+    "objective_leads": {
+     "blood": 20,
+     "grubs": 2655,
+     "dragon": 3413,
+     "tower": 6910,
+     "herald": 9259,
+     "baron": 14770
     }
    },
    {
@@ -12918,6 +13637,14 @@
       4,
       0
      ]
+    },
+    "objective_leads": {
+     "blood": 0,
+     "dragon": 749,
+     "grubs": 1983,
+     "tower": 5242,
+     "herald": 9783,
+     "baron": 11949
     }
    },
    {
@@ -13053,6 +13780,14 @@
       2,
       0
      ]
+    },
+    "objective_leads": {
+     "blood": 5,
+     "dragon": 725,
+     "grubs": 1216,
+     "tower": 15,
+     "herald": 1713,
+     "baron": 3364
     }
    },
    {
@@ -13186,6 +13921,12 @@
       0,
       0
      ]
+    },
+    "objective_leads": {
+     "blood": 0,
+     "grubs": 2708,
+     "dragon": 3263,
+     "tower": 4059
     }
    },
    {
@@ -13320,6 +14061,14 @@
       3,
       0
      ]
+    },
+    "objective_leads": {
+     "blood": 20,
+     "grubs": 415,
+     "dragon": 406,
+     "tower": 1592,
+     "herald": 8181,
+     "baron": 12496
     }
    },
    {
@@ -13457,6 +14206,442 @@
       2,
       0
      ]
+    },
+    "objective_leads": {
+     "blood": 0,
+     "grubs": 664,
+     "dragon": 753,
+     "tower": -3105,
+     "herald": -4002,
+     "baron": -402
+    }
+   },
+   {
+    "match_id": "NA1_5650051222",
+    "patch": "16.19",
+    "queue": 420,
+    "start": 1790532317457,
+    "duration_s": 1658,
+    "win": false,
+    "champion": "Lillia",
+    "role": "JUNGLE",
+    "kills": 8,
+    "deaths": 10,
+    "assists": 4,
+    "cs": 186,
+    "allies": {
+     "TOP": "Briar",
+     "MIDDLE": "Lissandra",
+     "BOTTOM": "Jinx",
+     "UTILITY": "Riven"
+    },
+    "enemies": {
+     "TOP": "Chogath",
+     "JUNGLE": "Kayn",
+     "MIDDLE": "Vex",
+     "BOTTOM": "Ashe",
+     "UTILITY": "MasterYi"
+    },
+    "length": "25–30",
+    "items": [
+     6653,
+     4633,
+     3157
+    ],
+    "boots": 3047,
+    "pet": 1103,
+    "keystone": 8010,
+    "primary_tree": 8000,
+    "secondary_tree": 8200,
+    "runes": [
+     8010,
+     9111,
+     9105,
+     8014,
+     8234,
+     8232
+    ],
+    "shards": [
+     5008,
+     5008,
+     5001
+    ],
+    "page": "8010-9111-9105-8014-8234-8232-5008-5008-5001",
+    "rune_values": {
+     "8010": [
+      469,
+      0,
+      0
+     ],
+     "9111": [
+      748,
+      240,
+      0
+     ],
+     "9105": [
+      8,
+      30,
+      0
+     ],
+     "8014": [
+      585,
+      0,
+      0
+     ],
+     "8234": [
+      16069,
+      0,
+      0
+     ],
+     "8232": [
+      3,
+      30,
+      0
+     ]
+    },
+    "pace": {
+     "3": [
+      16,
+      16
+     ],
+     "5": [
+      36,
+      28
+     ],
+     "8": [
+      50,
+      46
+     ],
+     "10": [
+      61,
+      60
+     ]
+    },
+    "jungle_cs_10": 62,
+    "enemy_jungle_kills": 23,
+    "first_dragon": "us",
+    "first_herald": "us",
+    "first_blood": "us",
+    "first_tower": "us",
+    "first_baron": "them",
+    "objectives": {
+     "dragons": [
+      2,
+      2
+     ],
+     "grubs": [
+      1,
+      2
+     ],
+     "heralds": [
+      1,
+      0
+     ],
+     "barons": [
+      0,
+      1
+     ],
+     "towers": [
+      4,
+      4
+     ],
+     "inhibitors": [
+      0,
+      0
+     ]
+    },
+    "objective_leads": {
+     "blood": 0,
+     "dragon": 1275,
+     "grubs": 1340,
+     "tower": 802,
+     "herald": -790,
+     "baron": -3123
+    }
+   },
+   {
+    "match_id": "NA1_5650033337",
+    "patch": "16.19",
+    "queue": 420,
+    "start": 1790530148530,
+    "duration_s": 1831,
+    "win": true,
+    "champion": "Lillia",
+    "role": "JUNGLE",
+    "kills": 18,
+    "deaths": 4,
+    "assists": 9,
+    "cs": 281,
+    "allies": {
+     "TOP": "Teemo",
+     "MIDDLE": "Syndra",
+     "BOTTOM": "Draven",
+     "UTILITY": "Blitzcrank"
+    },
+    "enemies": {
+     "TOP": "Shen",
+     "JUNGLE": "JarvanIV",
+     "MIDDLE": "Hwei",
+     "BOTTOM": "Aphelios",
+     "UTILITY": "Senna"
+    },
+    "length": "30–35",
+    "items": [
+     6653,
+     4633,
+     3116,
+     8010
+    ],
+    "boots": 3020,
+    "pet": 1103,
+    "keystone": 8010,
+    "primary_tree": 8000,
+    "secondary_tree": 8200,
+    "runes": [
+     8010,
+     9111,
+     9105,
+     8014,
+     8234,
+     8232
+    ],
+    "shards": [
+     5005,
+     5008,
+     5001
+    ],
+    "page": "8010-9111-9105-8014-8234-8232-5005-5008-5001",
+    "rune_values": {
+     "8010": [
+      1652,
+      0,
+      0
+     ],
+     "9111": [
+      2826,
+      540,
+      0
+     ],
+     "9105": [
+      10,
+      20,
+      0
+     ],
+     "8014": [
+      1568,
+      0,
+      0
+     ],
+     "8234": [
+      -2147483648,
+      0,
+      0
+     ],
+     "8232": [
+      6,
+      10,
+      0
+     ]
+    },
+    "pace": {
+     "3": [
+      20,
+      12
+     ],
+     "5": [
+      38,
+      16
+     ],
+     "8": [
+      58,
+      38
+     ],
+     "10": [
+      68,
+      50
+     ]
+    },
+    "jungle_cs_10": 68,
+    "enemy_jungle_kills": 72,
+    "first_dragon": "us",
+    "first_herald": "us",
+    "first_blood": "them",
+    "first_tower": "us",
+    "first_baron": "us",
+    "objectives": {
+     "dragons": [
+      4,
+      0
+     ],
+     "grubs": [
+      3,
+      0
+     ],
+     "heralds": [
+      1,
+      0
+     ],
+     "barons": [
+      1,
+      0
+     ],
+     "towers": [
+      11,
+      2
+     ],
+     "inhibitors": [
+      3,
+      0
+     ]
+    },
+    "objective_leads": {
+     "blood": 177,
+     "grubs": 560,
+     "dragon": 1545,
+     "tower": 3076,
+     "herald": 3087,
+     "baron": 8075
+    }
+   },
+   {
+    "match_id": "NA1_5650016647",
+    "patch": "16.19",
+    "queue": 420,
+    "start": 1790528499286,
+    "duration_s": 1209,
+    "win": true,
+    "champion": "Lillia",
+    "role": "JUNGLE",
+    "kills": 7,
+    "deaths": 1,
+    "assists": 16,
+    "cs": 184,
+    "allies": {
+     "TOP": "Pantheon",
+     "MIDDLE": "Locke",
+     "BOTTOM": "Kalista",
+     "UTILITY": "Rell"
+    },
+    "enemies": {
+     "TOP": "Swain",
+     "JUNGLE": "Diana",
+     "MIDDLE": "Qiyana",
+     "BOTTOM": "Caitlyn",
+     "UTILITY": "Lulu"
+    },
+    "length": "<25",
+    "items": [
+     6653,
+     4633
+    ],
+    "boots": 3020,
+    "pet": 1103,
+    "keystone": 8010,
+    "primary_tree": 8000,
+    "secondary_tree": 8200,
+    "runes": [
+     8010,
+     9111,
+     9105,
+     8014,
+     8234,
+     8232
+    ],
+    "shards": [
+     5005,
+     5008,
+     5001
+    ],
+    "page": "8010-9111-9105-8014-8234-8232-5005-5008-5001",
+    "rune_values": {
+     "8010": [
+      325,
+      0,
+      0
+     ],
+     "9111": [
+      1721,
+      460,
+      0
+     ],
+     "9105": [
+      9,
+      10,
+      0
+     ],
+     "8014": [
+      385,
+      0,
+      0
+     ],
+     "8234": [
+      13173,
+      0,
+      0
+     ],
+     "8232": [
+      4,
+      40,
+      0
+     ]
+    },
+    "pace": {
+     "3": [
+      20,
+      16
+     ],
+     "5": [
+      32,
+      36
+     ],
+     "8": [
+      57,
+      44
+     ],
+     "10": [
+      74,
+      56
+     ]
+    },
+    "jungle_cs_10": 74,
+    "enemy_jungle_kills": 69,
+    "first_dragon": "us",
+    "first_herald": "us",
+    "first_blood": "us",
+    "first_tower": "us",
+    "first_baron": null,
+    "objectives": {
+     "dragons": [
+      3,
+      0
+     ],
+     "grubs": [
+      3,
+      0
+     ],
+     "heralds": [
+      1,
+      0
+     ],
+     "barons": [
+      0,
+      0
+     ],
+     "towers": [
+      4,
+      1
+     ],
+     "inhibitors": [
+      0,
+      0
+     ]
+    },
+    "objective_leads": {
+     "blood": -150,
+     "dragon": 641,
+     "grubs": 2367,
+     "tower": 3847,
+     "herald": 6882
     }
    }
   ],
@@ -13469,6 +14654,7 @@
     "8010": "Bloodletter's Curse",
     "2504": "Kaenic Rookern",
     "3116": "Rylai's Crystal Scepter",
+    "3020": "Sorcerer's Shoes",
     "1103": "Mosstomper Seedling",
     "3089": "Rabadon's Deathcap",
     "4401": "Force of Nature",
@@ -13734,5 +14920,5 @@
   "Zoe": "Zoe",
   "Zyra": "Zyra"
  },
- "exported_at": 1793154617.6056137
+ "exported_at": 1793286037.735553
 }

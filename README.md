@@ -60,7 +60,7 @@ The UI has one tab per tool plus a **Tuning** tab:
 - **Game Analysis:** recent games with perspective tags such as "We threw" or "You carried". Click a game for its gold chart, key moments and players.
 - **Live Advisor:** run it during a game, or use "Replay advisor" on any past game.
 - **Build Sim:** build editor, simulate, find breakpoints, and A/B compare against a second build.
-- **Champion Stats:** enter a Riot ID and champion, then Load. It backfills up to 100 ranked games on that champion (a few minutes the first time), then shows your win rates by matchup, allies, items, runes, camp pace and game length. Click any row to filter every table to those games; keep clicking to stack filters.
+- **Champion Stats:** enter a Riot ID and champion, then Load. It backfills up to 100 ranked games on that champion (a few minutes the first time), then shows your win rates by matchup, allies, items, runes, camp pace, objectives and game length. Click any row to filter every table to those games; keep clicking to stack filters. "Key" at the top explains every column. The **Objectives taken while** toggle (Any time / Ahead / Even / Behind) limits the objective tables to games where your team was in that state (±1000 gold) when the objective first fell, so you can tell an objective that helped win from one that went to the team already winning. **Highlights** above the tables does that comparison for every objective automatically, and lists the matchups, items, runes and other rows that win clearly more or less than your other games.
   To view it without the server (e.g. on your phone), export it as one HTML file: `python -m champion_stats.export "Aeoen#NA1" Lillia` writes `champion_stats.html` (refreshing new games first). The file is gitignored. See [Champion Stats page for several players](#champion-stats-page-for-several-players) to put several players in one page.
 - **Tuning:** edit every threshold and hand-entered number. Saved values go to `tuning.json`, which the CLIs also read. Delete that file or use "Reset all" to go back to the defaults.
 
@@ -77,6 +77,8 @@ Add a player to the pool, or refresh their games (needs `RIOT_API_KEY`; only new
 ```
 python -m champion_stats.export "Name#TAG" Lillia --save-data snapshots/champion_stats/Name-TAG_Lillia_solo.json
 ```
+
+It keeps the player's 100 most recent games on that champion; add `--games 500` (or any number) for more. Riot's match history only reaches back so far, so very old games may not be available. Stored games are never re-fetched, so raising the number later only pays for the extra games.
 
 Rebuild the page from the whole pool (no Riot key or network needed):
 
