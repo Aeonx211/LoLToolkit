@@ -76,6 +76,9 @@ class Population:
     def add_game(self, match_id, puuid, tier, patch):
         self.run("INSERT OR IGNORE INTO focus_games VALUES (?, ?, ?, ?)", (match_id, puuid, tier, patch))
 
+    def games_of(self, puuid):
+        return self.run("SELECT COUNT(*) FROM focus_games WHERE puuid=?", (puuid,))[0][0]
+
     def counts(self):
         checked, found = self.run("SELECT COUNT(*), COALESCE(SUM(points>=?), 0) FROM ladder_players", (MIN_POINTS,))[0]
         return checked, found, dict(self.run("SELECT tier, COUNT(*) FROM focus_games GROUP BY tier"))
@@ -114,43 +117,64 @@ def discover(client, pop, champion, champion_id, stop):
             checked[tier] += 1
 
 
-def fetch(layer, match_id, puuid, champion):
-    """(match, timeline or None) if the player jungled the champion in it, else (None, None). One request at most."""
-    wanted = lambda pick: bool(pick) and pick[0].lower() == champion.lower() and pick[1] == "JUNGLE"
-    pick = layer.store.get_pick_info(match_id, puuid)
-    if pick and not wanted(pick):
-        return None, None
+def keep_game(layer, pop, champion, match_id, tier, match=None):
+    """Store the match if anyone jungled the champion in it (at most one can). Returns that player's puuid or None.
+    Anyone's game counts, not just the player being crawled: it's the same lobby, and it costs only the timeline."""
     cached = layer.store.get_match(match_id)
-    if cached:
-        return cached
-    match = layer.client.match(match_id)
+    match = cached[0] if cached else match or layer.client.match(match_id)
     if match is None:
-        return None, None
-    layer.store.save_picks(match)
-    return (match, None) if wanted(layer.store.get_pick_info(match_id, puuid)) else (None, None)
+        return None
+    if not cached:
+        layer.store.save_picks(match)
+    player = next((p["puuid"] for p in match["info"]["participants"]
+                   if p.get("championName", "").lower() == champion.lower() and p.get("teamPosition") == "JUNGLE"), None)
+    if not player or is_remake(match) or pop.games_of(player) >= GAMES_PER_PLAYER:
+        return player
+    if not cached:
+        timeline = layer.client.timeline(match_id)
+        if timeline is None:
+            return None
+        layer.store.save_match(match, timeline)
+    pop.add_game(match_id, player, tier, ".".join(match["info"].get("gameVersion", "").split(".")[:2]))
+    return player
 
 
-def crawl_player(layer, pop, champion, puuid, tier, since_s, stop):
-    """Store up to GAMES_PER_PLAYER of the player's solo jungle games on the champion. False if stopped partway."""
-    kept = 0
+def crawl_player(layer, pop, champion, champion_id, puuid, tier, since_s, stop):
+    """Go through a player's solo games until they reach GAMES_PER_PLAYER or turn out to rarely pick the champion.
+    False if stopped partway."""
+    played = 0
     for checked, match_id in enumerate(layer.client.match_ids(puuid, count=100, queue=SOLO, start_time=since_s)):
         if stop():
             return False
-        if kept >= GAMES_PER_PLAYER or (checked >= GIVE_UP_AFTER and kept < MIN_PICK_RATE * checked):
+        if pop.games_of(puuid) >= GAMES_PER_PLAYER or (checked >= GIVE_UP_AFTER and played < MIN_PICK_RATE * checked):
             break
-        match, timeline = fetch(layer, match_id, puuid, champion)
-        if match and not is_remake(match):
-            if timeline is None:
-                timeline = layer.client.timeline(match_id)
-                if timeline is None:
-                    continue
-                layer.store.save_match(match, timeline)
-            pop.add_game(match_id, puuid, tier, ".".join(match["info"].get("gameVersion", "").split(".")[:2]))
-            kept += 1
+        pick = layer.store.get_pick_info(match_id, puuid)
+        if pick:  # seen before, and kept then if it was worth keeping
+            played += pick[0].lower() == champion.lower() and pick[1] == "JUNGLE"
+            continue
+        player = keep_game(layer, pop, champion, match_id, tier)
+        played += player == puuid
+        if player and player != puuid and not pop.known(player):
+            m = layer.client.champion_mastery(player, champion_id) or {}
+            pop.add_player(player, champion, tier, m.get("championPoints", 0), m.get("lastPlayTime", 0))
     return True
 
 
-def crawl(layer, pop, champion, since, stop, discovering, sleep=time.sleep):
+def revisit(layer, pop, champion, stop):
+    """Collect games on the champion that were seen while checking someone else and not kept."""
+    rows = pop.run(
+        "SELECT k.match_id, MIN(p.tier) FROM picks k JOIN picks o USING (match_id) JOIN ladder_players p ON p.puuid = o.puuid "
+        "WHERE k.champion_name = ? AND k.position = 'JUNGLE' AND k.match_id NOT IN (SELECT match_id FROM focus_games) "
+        "GROUP BY k.match_id", (champion,))
+    for match_id, tier in rows:
+        if stop():
+            return
+        if tier in MIX:
+            keep_game(layer, pop, champion, match_id, tier)
+
+
+def crawl(layer, pop, champion, champion_id, since, stop, discovering, sleep=time.sleep):
+    revisit(layer, pop, champion, stop)
     while not stop():
         candidate = pop.next_candidate(champion, since * 1000)
         if candidate is None:
@@ -158,7 +182,7 @@ def crawl(layer, pop, champion, since, stop, discovering, sleep=time.sleep):
                 return
             sleep(2)
             continue
-        if crawl_player(layer, pop, champion, *candidate, since, stop):
+        if crawl_player(layer, pop, champion, champion_id, *candidate, since, stop):
             pop.finish_player(candidate[0])
 
 
@@ -197,7 +221,7 @@ def main(argv=None):
             failed.set()
 
     finder = threading.Thread(target=guard, args=(lambda: discover(layer.client, pop, champion["id"], champion["key"], stop),))
-    getter = threading.Thread(target=guard, args=(lambda: crawl(layer, pop, champion["id"], since, stop, finder.is_alive),))
+    getter = threading.Thread(target=guard, args=(lambda: crawl(layer, pop, champion["id"], champion["key"], since, stop, finder.is_alive),))
     finder.start()
     getter.start()
 

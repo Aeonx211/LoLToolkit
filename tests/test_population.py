@@ -61,7 +61,7 @@ class PopulationTests(unittest.TestCase):
 
     def go(self, client, since=1000):
         discover(client, self.pop, "Lillia", 876, NEVER)
-        crawl(DataLayer(client, self.store), self.pop, "Lillia", since, NEVER, NEVER)
+        crawl(DataLayer(client, self.store), self.pop, "Lillia", 876, since, NEVER, NEVER)
         return self.pop.run("SELECT puuid, tier, patch, COUNT(*) FROM focus_games GROUP BY puuid ORDER BY puuid")
 
     def test_keeps_only_players_of_the_champion_with_their_tier(self):
@@ -98,6 +98,19 @@ class PopulationTests(unittest.TestCase):
             return real(match_id)
         client.match = match
         self.assertEqual([r[3] for r in self.go(client)], [1, 1])
+
+    def test_keeps_another_players_game_on_the_champion(self):
+        client = FakeClient(champion="Ahri", games=3)
+        real = client.match
+
+        def match(match_id):
+            m = real(match_id)
+            m["info"]["participants"][6].update(puuid="stranger", championName="Lillia", teamPosition="JUNGLE")
+            return m
+        client.match = match
+        client.LADDER = {("DIAMOND", "I", 1): ["d1"]}
+        self.assertEqual(self.go(client), [("stranger", "DIAMOND", "16.24", 3)])
+        self.assertTrue(self.pop.known("stranger"))
 
     def test_recent_players_come_before_higher_mastery(self):
         self.pop.add_player("old", "Lillia", "MASTER", 900_000, 5)
