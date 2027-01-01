@@ -39,7 +39,7 @@ const tests = {
     const calm = long(TEAMS.ap, { enemies: Object.fromEntries(Object.keys(fedHealer.enemies).map((k) => [k, { state: 0 }])) }), fed = long(TEAMS.ap, fedHealer); // Soraka
     assert(fed.wounds > calm.wounds);
     assert(util(fed, four) > util(fed, open) && util(fed, open) === 0);
-    assert.strictEqual(util(long(TEAMS.ad, fedHealer), four), 0); // nobody heals
+    assert(Math.abs(util(long(TEAMS.ad, fedHealer), four)) < 0.001); // nobody heals; it can sit a hair into the low-damage penalty
     assert(E.orbCase(data, fed) && !E.orbCase(data, { ...fed, me: { ...fed.me, items: [...four, ID.orb] } }));
   },
   "standing moves the damage and survival weights"() {
@@ -69,6 +69,14 @@ const tests = {
     assert(Math.abs(speed - 35 / 330) < 1e-9);
     const worth = (s) => 1 + E.JUDGEMENT.speedValue * s;
     assert(Math.abs(after.offence / before.offence - worth(after.stats.speed) / worth(before.stats.speed)) < 1e-9);
+  },
+  "only part of the casts that haste allows really happen"() {
+    const st = at(game(TEAMS.ad)), J = E.JUDGEMENT, used = J.hasteUsed;
+    const hasty = (haste) => ({ ...data, catalog: { ...data.catalog, [ID.cosmic]: { ...data.catalog[ID.cosmic], stats: { haste } } } });
+    const dmg = (haste) => E.evaluate(hasty(haste), st, [...open, ID.cosmic]).offence;
+    const gain = dmg(25) / dmg(0);
+    assert(gain > 1);
+    try { J.hasteUsed = 1; assert(dmg(25) / dmg(0) > gain); } finally { J.hasteUsed = used; }
   },
   "states follow the gold as the game goes on, unless pinned"() {
     const g = game(TEAMS.ad), zed = 5;
@@ -147,7 +155,7 @@ const tests = {
     try { E.JUDGEMENT.needsDamage = 0; free = read(); } finally { E.JUDGEMENT.needsDamage = was; }
     const cost = now.map((r, i) => free[i].util - r.util);
     assert(Math.abs(cost[0] - was) < 1e-9, "no damage pays in full");
-    assert(now[1].off > 0.07 && now[1].off < 0.1 && cost[1] > was * 0.7, "a sliver of damage doesn't buy a way out");
+    assert(now[1].off > 0.05 && now[1].off < 0.1 && cost[1] > was * 0.7, "a sliver of damage doesn't buy a way out");
     assert(now[2].off > 0.15 && Math.abs(cost[2]) < 1e-9, "real damage pays nothing");
   },
   "after the first item, damage with no health or resists costs her something"() {

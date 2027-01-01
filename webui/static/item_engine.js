@@ -31,6 +31,7 @@ const ItemEngine = (() => {
   const JUDGEMENT = {
     // Stored games: 7.4 seconds (median) from her first to last kill, assist or death in a fight, and it starts before that.
     fightSeconds: 12,
+    hasteUsed: 0.7,           // share of the casts haste allows that really happen; over 970 high-rank games it was about half at most
     speedValue: 0.15,         // damage gained per point of bonus movement speed (a guess; 0.35 made Rabadon's the top third item far too often)
     targetsHit: 1.8,          // enemies an average ability reaches, for healing
     edgeHit: 0.75, centreHit: 0.6, ultShare: 0.5, // how often Q's edge / W's centre land, and fights where R is up
@@ -291,7 +292,7 @@ const ItemEngine = (() => {
   // Damage to one enemy over the fight, after resistances.
   function damageTo(b, e) {
     const J = JUDGEMENT, T = J.fightSeconds, L = LILLIA, r = ranks(b.level), at = (k) => Math.max(0, r[k] - 1);
-    const casts = (k) => (r[k] ? 1 + T / (L[k].cd[at(k)] * (100 / (100 + b.haste))) * 0.8 : 0);
+    const casts = (k) => (r[k] ? 1 + T / (L[k].cd[at(k)] * (100 / (100 + J.hasteUsed * b.haste))) * 0.8 : 0);
     const hit = (k) => L[k].base[at(k)] + L[k].ap * b.ap;
     const q = casts("q") * hit("q");
     let magic = q + casts("w") * hit("w") * (J.centreHit + (1 - J.centreHit) / 3) + casts("e") * hit("e") * 0.7;
