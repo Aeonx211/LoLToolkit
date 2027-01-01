@@ -9,6 +9,7 @@ Three League of Legends tools on one shared Riot API layer. See [Spec.md](Spec.m
 | `live_advisor/` (Tool 2) | Focus target from Tool 1 carry tags, counter-itemization, and opponent build prediction for your current game |
 | `build_sim/` (Tool 3) | Combat simulator for combos and trades, with A/B build comparison and item/keystone breakpoints |
 | `champion_stats/` (Tool 4) | Your own win rates on one champion by matchup, allies, items, runes, camp pace and game length, with click-to-filter drill-down |
+| `item_path/` (Tool 5) | Lillia only: scrub through one of your games and see the recommended build change with gold, enemy items and who's ahead |
 
 ## Quickstart
 
@@ -62,6 +63,7 @@ The UI has one tab per tool plus a **Tuning** tab:
 - **Build Sim:** build editor, simulate, find breakpoints, and A/B compare against a second build.
 - **Champion Stats:** enter a Riot ID and champion, then Load. It backfills up to 100 ranked games on that champion (a few minutes the first time), then shows your win rates by matchup, allies, items, runes, camp pace, objectives and game length. Click any row to filter every table to those games; keep clicking to stack filters. "Key" at the top explains every column. The **Objectives taken while** toggle (Any time / Ahead / Even / Behind) limits the objective tables to games where your team was in that state (±1000 gold) when the objective first fell, so you can tell an objective that helped win from one that went to the team already winning. **Highlights** above the tables does that comparison for every objective automatically, and lists the matchups, items, runes and other rows that win clearly more or less than your other games.
   To view it without the server (e.g. on your phone), export it as one HTML file: `python -m champion_stats.export "Aeoen#NA1" Lillia` writes `champion_stats.html` (refreshing new games first). The file is gitignored. See [Champion Stats page for several players](#champion-stats-page-for-several-players) to put several players in one page.
+- **Item Path:** pick an account (or a match ID) and Load, then drag the slider or press Play. It shows the build to go for from that minute, what to buy with the gold you had, and the third slot ranked, next to how each item has really done for you there. Switch yourself or your team to ahead/behind, or mark an enemy as fed, shut down or buying magic resist, to see what changes. `python -m item_path.export` writes `item_path.html`, a single file with both accounts' latest games for your phone.
 - **Tuning:** edit every threshold and hand-entered number. Saved values go to `tuning.json`, which the CLIs also read. Delete that file or use "Reset all" to go back to the defaults.
 
 The server only listens on localhost and rejects requests addressed to any other hostname.
@@ -139,6 +141,8 @@ python -m unittest discover -s tests -t .
 
 - **Rate limits:** the client throttles to the key's app-wide limits (20/1s and 100/2min, tracked per routing host). Bulk pulls stop at 80% of each window, which leaves headroom for live lookups.
 - **Tuning:** stored Tool 1 results are cached under a hash of the tuning values, so tuning changes re-analyze stored games automatically. If you change Tool 1's code, bump `ANALYSIS_VERSION` in `causal_analysis/engine.py` so cached results are recomputed. Player rollups adjust themselves without double counting.
+
+- **Item Path:** the engine is [webui/static/item_engine.js](webui/static/item_engine.js). It scores damage dealt and time survived in an 8-second fight against the real enemy team, using their stats at that minute. Item numbers are hand-entered from Meraki (patch 16.24); the `JUDGEMENT` table is opinion, so tune it there. In 203 stored Lillia games, third items it ranks top 3 won 6 points more than the gold lead predicted and ones it ranks 9th or lower won 3 more, which is too close to call it proven. After storing many more games, run `python -m item_path.evidence` and `python -m item_path.profiles`.
 
 ## Open TODOs
 

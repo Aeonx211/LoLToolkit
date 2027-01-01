@@ -17,6 +17,8 @@ from causal_analysis import analyze_match_id, analyze_puuid
 from causal_analysis.__main__ import QUEUES
 from champion_stats import TRACKED_PLAYERS, load_rows
 from data_layer import DataDragon, DataLayer, RiotApiError, load_settings
+from item_path import evidence as item_evidence
+from item_path.service import ACCOUNTS as LILLIA_ACCOUNTS, load_games
 from live_advisor import build_report, resolve_roster
 
 STATIC = Path(__file__).resolve().parent / "static"
@@ -48,6 +50,7 @@ class App:
             "sim_compare": self.run_compare,
             "sim_breakpoints": self.run_breakpoints,
             "champion_stats": self.run_champion_stats,
+            "item_path": self.run_item_path,
         }.get(tool)
         if runner is None:
             raise ValueError(f"Unknown tool {tool!r}")
@@ -157,6 +160,13 @@ class App:
         return load_rows(self.layer, riot_id, champion, str(params.get("queue") or "solo"), target,
                          progress=job["progress"].append, dd=self.dd)
 
+    def run_item_path(self, params, job):
+        riot_id = str(params.get("riot_id", "")).strip()
+        count = self._int(params, "count", 10, 1, 50)
+        match_id = str(params.get("match_id") or "").strip() or None
+        return {**load_games(self.layer, self.dd, riot_id, count, match_id, progress=job["progress"].append),
+                "evidence": item_evidence.load()}
+
     # --- metadata ------------------------------------------------------------------------------------------
 
     def champion_names(self):
@@ -174,6 +184,7 @@ class App:
             "queues": {str(k): v for k, v in QUEUES.items()},
             "champions": self.champion_names(),
             "tracked_players": [{"riot_id": r, "champion": c} for r, c in TRACKED_PLAYERS],
+            "lillia_accounts": list(LILLIA_ACCOUNTS),
             "sim": {
                 "champions": {name: list(kit.abilities) for name, kit in KITS.items()},
                 "keystones": sorted(k for k in KEYSTONES if k),

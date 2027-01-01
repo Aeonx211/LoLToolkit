@@ -1,0 +1,2554 @@
+{
+"Aatrox": {
+"mix": [
+0.873,
+0.074,
+0.053
+],
+"dpm": 826,
+"cc": 0.78,
+"games": 98,
+"heal": 2.0,
+"tags": [
+"Fighter"
+]
+},
+"Ahri": {
+"mix": [
+0.062,
+0.722,
+0.216
+],
+"dpm": 851,
+"cc": 0.67,
+"games": 180,
+"heal": 0.25,
+"tags": [
+"Mage",
+"Assassin"
+]
+},
+"Akali": {
+"mix": [
+0.059,
+0.864,
+0.078
+],
+"dpm": 907,
+"cc": 0.11,
+"games": 143,
+"heal": 0.0,
+"tags": [
+"Assassin"
+]
+},
+"Akshan": {
+"mix": [
+0.864,
+0.079,
+0.057
+],
+"dpm": 954,
+"cc": 0.06,
+"games": 58,
+"heal": 0.0,
+"tags": [
+"Marksman",
+"Assassin"
+]
+},
+"Alistar": {
+"mix": [
+0.146,
+0.759,
+0.095
+],
+"dpm": 345,
+"cc": 2.17,
+"games": 81,
+"heal": 0.25,
+"tags": [
+"Tank",
+"Support"
+]
+},
+"Ambessa": {
+"mix": [
+0.93,
+0.013,
+0.056
+],
+"dpm": 901,
+"cc": 0.46,
+"games": 84,
+"heal": 0.25,
+"tags": [
+"Fighter",
+"Assassin"
+]
+},
+"Amumu": {
+"mix": [
+0.088,
+0.77,
+0.143
+],
+"dpm": 579,
+"cc": 1.47,
+"games": 103,
+"heal": 0.0,
+"tags": [
+"Tank",
+"Support"
+]
+},
+"Anivia": {
+"mix": [
+0.058,
+0.883,
+0.059
+],
+"dpm": 793,
+"cc": 1.81,
+"games": 62,
+"heal": 0.0,
+"tags": [
+"Mage"
+]
+},
+"Annie": {
+"mix": [
+0.032,
+0.914,
+0.054
+],
+"dpm": 867,
+"cc": 1.06,
+"games": 63,
+"heal": 0.0,
+"tags": [
+"Mage",
+"Support"
+]
+},
+"Aphelios": {
+"mix": [
+0.941,
+0.038,
+0.021
+],
+"dpm": 1042,
+"cc": 0.5,
+"games": 88,
+"heal": 0.0,
+"tags": [
+"Marksman"
+]
+},
+"Ashe": {
+"mix": [
+0.867,
+0.11,
+0.023
+],
+"dpm": 739,
+"cc": 1.56,
+"games": 171,
+"heal": 0.0,
+"tags": [
+"Marksman",
+"Support"
+]
+},
+"AurelionSol": {
+"mix": [
+0.009,
+0.958,
+0.032
+],
+"dpm": 886,
+"cc": 0.76,
+"games": 68,
+"heal": 0.0,
+"tags": [
+"Mage"
+]
+},
+"Aurora": {
+"mix": [
+0.052,
+0.897,
+0.051
+],
+"dpm": 998,
+"cc": 0.32,
+"games": 68,
+"heal": 0.25,
+"tags": [
+"Mage",
+"Assassin"
+]
+},
+"Azir": {
+"mix": [
+0.027,
+0.948,
+0.025
+],
+"dpm": 940,
+"cc": 0.4,
+"games": 33,
+"heal": 0.0,
+"tags": [
+"Mage",
+"Marksman"
+]
+},
+"Bard": {
+"mix": [
+0.3,
+0.611,
+0.089
+],
+"dpm": 484,
+"cc": 1.98,
+"games": 58,
+"heal": 0.25,
+"tags": [
+"Support",
+"Mage"
+]
+},
+"Belveth": {
+"mix": [
+0.659,
+0.114,
+0.227
+],
+"dpm": 716,
+"cc": 0.69,
+"games": 60,
+"heal": 0.25,
+"tags": [
+"Fighter"
+]
+},
+"Blitzcrank": {
+"mix": [
+0.291,
+0.613,
+0.095
+],
+"dpm": 371,
+"cc": 1.7,
+"games": 120,
+"heal": 0.0,
+"tags": [
+"Tank",
+"Support"
+]
+},
+"Brand": {
+"mix": [
+0.032,
+0.939,
+0.029
+],
+"dpm": 909,
+"cc": 1.29,
+"games": 139,
+"heal": 0.0,
+"tags": [
+"Mage",
+"Support"
+]
+},
+"Braum": {
+"mix": [
+0.18,
+0.77,
+0.05
+],
+"dpm": 293,
+"cc": 1.45,
+"games": 78,
+"heal": 0.0,
+"tags": [
+"Tank",
+"Support"
+]
+},
+"Briar": {
+"mix": [
+0.818,
+0.099,
+0.083
+],
+"dpm": 850,
+"cc": 1.05,
+"games": 128,
+"heal": 0.6,
+"tags": [
+"Fighter",
+"Assassin"
+]
+},
+"Caitlyn": {
+"mix": [
+0.949,
+0.027,
+0.023
+],
+"dpm": 894,
+"cc": 0.67,
+"games": 284,
+"heal": 0.0,
+"tags": [
+"Marksman"
+]
+},
+"Camille": {
+"mix": [
+0.625,
+0.052,
+0.322
+],
+"dpm": 842,
+"cc": 0.78,
+"games": 80,
+"heal": 0.25,
+"tags": [
+"Fighter",
+"Assassin"
+]
+},
+"Cassiopeia": {
+"mix": [
+0.017,
+0.97,
+0.013
+],
+"dpm": 881,
+"cc": 1.21,
+"games": 26,
+"heal": 0.25,
+"tags": [
+"Mage"
+]
+},
+"Chogath": {
+"mix": [
+0.181,
+0.555,
+0.265
+],
+"dpm": 733,
+"cc": 2.22,
+"games": 179,
+"heal": 0.25,
+"tags": [
+"Tank",
+"Mage"
+]
+},
+"Corki": {
+"mix": [
+0.637,
+0.216,
+0.147
+],
+"dpm": 1053,
+"cc": 0.06,
+"games": 33,
+"heal": 0.0,
+"tags": [
+"Marksman",
+"Mage"
+]
+},
+"Darius": {
+"mix": [
+0.77,
+0.003,
+0.227
+],
+"dpm": 804,
+"cc": 0.79,
+"games": 163,
+"heal": 0.25,
+"tags": [
+"Fighter",
+"Tank"
+]
+},
+"Diana": {
+"mix": [
+0.101,
+0.826,
+0.073
+],
+"dpm": 812,
+"cc": 0.34,
+"games": 92,
+"heal": 0.0,
+"tags": [
+"Fighter",
+"Assassin"
+]
+},
+"DrMundo": {
+"mix": [
+0.458,
+0.525,
+0.017
+],
+"dpm": 835,
+"cc": 0.5,
+"games": 102,
+"heal": 2.0,
+"tags": [
+"Tank",
+"Fighter"
+]
+},
+"Draven": {
+"mix": [
+0.983,
+0.002,
+0.014
+],
+"dpm": 1004,
+"cc": 0.38,
+"games": 87,
+"heal": 0.0,
+"tags": [
+"Marksman"
+]
+},
+"Ekko": {
+"mix": [
+0.108,
+0.773,
+0.119
+],
+"dpm": 821,
+"cc": 0.66,
+"games": 154,
+"heal": 0.25,
+"tags": [
+"Assassin",
+"Mage"
+]
+},
+"Elise": {
+"mix": [
+0.072,
+0.842,
+0.085
+],
+"dpm": 723,
+"cc": 0.96,
+"games": 49,
+"heal": 0.25,
+"tags": [
+"Assassin",
+"Mage"
+]
+},
+"Evelynn": {
+"mix": [
+0.027,
+0.908,
+0.065
+],
+"dpm": 907,
+"cc": 0.52,
+"games": 41,
+"heal": 0.25,
+"tags": [
+"Assassin",
+"Mage"
+]
+},
+"Ezreal": {
+"mix": [
+0.656,
+0.323,
+0.022
+],
+"dpm": 956,
+"cc": 0.1,
+"games": 169,
+"heal": 0.0,
+"tags": [
+"Marksman",
+"Mage"
+]
+},
+"FiddleSticks": {
+"mix": [
+0.011,
+0.917,
+0.072
+],
+"dpm": 763,
+"cc": 1.67,
+"games": 48,
+"heal": 0.25,
+"tags": [
+"Mage",
+"Support"
+]
+},
+"Fiora": {
+"mix": [
+0.556,
+0.044,
+0.399
+],
+"dpm": 981,
+"cc": 0.41,
+"games": 72,
+"heal": 0.5,
+"tags": [
+"Fighter",
+"Assassin"
+]
+},
+"Fizz": {
+"mix": [
+0.119,
+0.791,
+0.091
+],
+"dpm": 862,
+"cc": 0.45,
+"games": 133,
+"heal": 0.0,
+"tags": [
+"Assassin",
+"Fighter"
+]
+},
+"Galio": {
+"mix": [
+0.022,
+0.935,
+0.043
+],
+"dpm": 668,
+"cc": 1.44,
+"games": 90,
+"heal": 0.0,
+"tags": [
+"Tank",
+"Mage"
+]
+},
+"Gangplank": {
+"mix": [
+0.661,
+0.181,
+0.158
+],
+"dpm": 1019,
+"cc": 0.43,
+"games": 78,
+"heal": 0.25,
+"tags": [
+"Fighter"
+]
+},
+"Garen": {
+"mix": [
+0.771,
+0.002,
+0.227
+],
+"dpm": 801,
+"cc": 1.21,
+"games": 168,
+"heal": 0.0,
+"tags": [
+"Fighter",
+"Tank"
+]
+},
+"Gnar": {
+"mix": [
+0.818,
+0.16,
+0.022
+],
+"dpm": 839,
+"cc": 1.25,
+"games": 61,
+"heal": 0.0,
+"tags": [
+"Fighter",
+"Tank"
+]
+},
+"Gragas": {
+"mix": [
+0.082,
+0.887,
+0.031
+],
+"dpm": 740,
+"cc": 1.44,
+"games": 48,
+"heal": 0.25,
+"tags": [
+"Fighter",
+"Mage"
+]
+},
+"Graves": {
+"mix": [
+0.856,
+0.034,
+0.11
+],
+"dpm": 802,
+"cc": 0.74,
+"games": 100,
+"heal": 0.0,
+"tags": [
+"Marksman"
+]
+},
+"Gwen": {
+"mix": [
+0.124,
+0.692,
+0.184
+],
+"dpm": 857,
+"cc": 0.28,
+"games": 74,
+"heal": 0.25,
+"tags": [
+"Fighter"
+]
+},
+"Hecarim": {
+"mix": [
+0.808,
+0.153,
+0.039
+],
+"dpm": 729,
+"cc": 0.75,
+"games": 99,
+"heal": 0.25,
+"tags": [
+"Fighter",
+"Tank"
+]
+},
+"Heimerdinger": {
+"mix": [
+0.033,
+0.94,
+0.026
+],
+"dpm": 1025,
+"cc": 0.81,
+"games": 57,
+"heal": 0.0,
+"tags": [
+"Mage",
+"Support"
+]
+},
+"Hwei": {
+"mix": [
+0.03,
+0.959,
+0.011
+],
+"dpm": 936,
+"cc": 0.93,
+"games": 102,
+"heal": 0.0,
+"tags": [
+"Mage",
+"Support"
+]
+},
+"Illaoi": {
+"mix": [
+0.953,
+0.032,
+0.014
+],
+"dpm": 998,
+"cc": 0.27,
+"games": 80,
+"heal": 0.25,
+"tags": [
+"Fighter",
+"Tank"
+]
+},
+"Irelia": {
+"mix": [
+0.699,
+0.253,
+0.048
+],
+"dpm": 851,
+"cc": 0.55,
+"games": 107,
+"heal": 0.25,
+"tags": [
+"Fighter",
+"Assassin"
+]
+},
+"Ivern": {
+"mix": [
+0.266,
+0.622,
+0.112
+],
+"dpm": 444,
+"cc": 1.87,
+"games": 37,
+"heal": 0.0,
+"tags": [
+"Support",
+"Mage"
+]
+},
+"Janna": {
+"mix": [
+0.135,
+0.809,
+0.057
+],
+"dpm": 280,
+"cc": 1.27,
+"games": 113,
+"heal": 0.25,
+"tags": [
+"Support",
+"Mage"
+]
+},
+"JarvanIV": {
+"mix": [
+0.849,
+0.069,
+0.082
+],
+"dpm": 667,
+"cc": 0.82,
+"games": 108,
+"heal": 0.0,
+"tags": [
+"Fighter",
+"Tank"
+]
+},
+"Jax": {
+"mix": [
+0.529,
+0.423,
+0.047
+],
+"dpm": 779,
+"cc": 0.65,
+"games": 112,
+"heal": 0.0,
+"tags": [
+"Fighter"
+]
+},
+"Jayce": {
+"mix": [
+0.77,
+0.179,
+0.05
+],
+"dpm": 918,
+"cc": 0.55,
+"games": 74,
+"heal": 0.0,
+"tags": [
+"Fighter",
+"Marksman"
+]
+},
+"Jhin": {
+"mix": [
+0.923,
+0.061,
+0.016
+],
+"dpm": 836,
+"cc": 1.05,
+"games": 277,
+"heal": 0.0,
+"tags": [
+"Marksman",
+"Mage"
+]
+},
+"Jinx": {
+"mix": [
+0.957,
+0.028,
+0.015
+],
+"dpm": 920,
+"cc": 0.64,
+"games": 326,
+"heal": 0.0,
+"tags": [
+"Marksman"
+]
+},
+"KSante": {
+"mix": [
+0.848,
+0.085,
+0.066
+],
+"dpm": 791,
+"cc": 1.56,
+"games": 49,
+"heal": 0.25,
+"tags": [
+"Tank",
+"Fighter"
+]
+},
+"Kaisa": {
+"mix": [
+0.522,
+0.461,
+0.018
+],
+"dpm": 945,
+"cc": 0.08,
+"games": 208,
+"heal": 0.0,
+"tags": [
+"Marksman",
+"Mage"
+]
+},
+"Kalista": {
+"mix": [
+0.783,
+0.158,
+0.059
+],
+"dpm": 957,
+"cc": 0.48,
+"games": 50,
+"heal": 0.0,
+"tags": [
+"Marksman"
+]
+},
+"Karma": {
+"mix": [
+0.076,
+0.889,
+0.036
+],
+"dpm": 392,
+"cc": 1.05,
+"games": 70,
+"heal": 0.5,
+"tags": [
+"Mage",
+"Support"
+]
+},
+"Karthus": {
+"mix": [
+0.007,
+0.949,
+0.044
+],
+"dpm": 1361,
+"cc": 0.65,
+"games": 195,
+"heal": 0.0,
+"tags": [
+"Mage"
+]
+},
+"Kassadin": {
+"mix": [
+0.089,
+0.837,
+0.074
+],
+"dpm": 924,
+"cc": 0.17,
+"games": 43,
+"heal": 0.0,
+"tags": [
+"Assassin",
+"Mage"
+]
+},
+"Katarina": {
+"mix": [
+0.178,
+0.748,
+0.073
+],
+"dpm": 965,
+"cc": 0.08,
+"games": 96,
+"heal": 0.0,
+"tags": [
+"Assassin",
+"Mage"
+]
+},
+"Kayle": {
+"mix": [
+0.273,
+0.713,
+0.014
+],
+"dpm": 784,
+"cc": 0.29,
+"games": 64,
+"heal": 0.25,
+"tags": [
+"Marksman",
+"Mage"
+]
+},
+"Kayn": {
+"mix": [
+0.879,
+0.044,
+0.076
+],
+"dpm": 759,
+"cc": 0.62,
+"games": 143,
+"heal": 0.6,
+"tags": [
+"Fighter",
+"Assassin"
+]
+},
+"Kennen": {
+"mix": [
+0.143,
+0.82,
+0.037
+],
+"dpm": 773,
+"cc": 0.95,
+"games": 32,
+"heal": 0.0,
+"tags": [
+"Mage"
+]
+},
+"Khazix": {
+"mix": [
+0.824,
+0.057,
+0.119
+],
+"dpm": 793,
+"cc": 0.29,
+"games": 100,
+"heal": 0.25,
+"tags": [
+"Assassin"
+]
+},
+"Kindred": {
+"mix": [
+0.763,
+0.144,
+0.093
+],
+"dpm": 805,
+"cc": 0.36,
+"games": 53,
+"heal": 0.5,
+"tags": [
+"Marksman"
+]
+},
+"Kled": {
+"mix": [
+0.876,
+0.064,
+0.06
+],
+"dpm": 844,
+"cc": 0.4,
+"games": 45,
+"heal": 0.0,
+"tags": [
+"Fighter"
+]
+},
+"KogMaw": {
+"mix": [
+0.335,
+0.567,
+0.098
+],
+"dpm": 1128,
+"cc": 0.36,
+"games": 44,
+"heal": 0.0,
+"tags": [
+"Marksman",
+"Mage"
+]
+},
+"Leblanc": {
+"mix": [
+0.045,
+0.868,
+0.086
+],
+"dpm": 858,
+"cc": 0.53,
+"games": 82,
+"heal": 0.0,
+"tags": [
+"Assassin",
+"Mage"
+]
+},
+"LeeSin": {
+"mix": [
+0.776,
+0.138,
+0.087
+],
+"dpm": 681,
+"cc": 0.79,
+"games": 115,
+"heal": 0.25,
+"tags": [
+"Fighter",
+"Assassin"
+]
+},
+"Leona": {
+"mix": [
+0.288,
+0.619,
+0.093
+],
+"dpm": 428,
+"cc": 2.02,
+"games": 583,
+"heal": 0.0,
+"tags": [
+"Tank",
+"Support"
+]
+},
+"Lillia": {
+"mix": [
+0.04,
+0.749,
+0.211
+],
+"dpm": 839,
+"cc": 0.98,
+"games": 318,
+"heal": 0.0,
+"tags": [
+"Fighter",
+"Mage"
+]
+},
+"Lissandra": {
+"mix": [
+0.046,
+0.91,
+0.044
+],
+"dpm": 785,
+"cc": 1.65,
+"games": 68,
+"heal": 0.25,
+"tags": [
+"Mage"
+]
+},
+"Locke": {
+"mix": [
+0.047,
+0.838,
+0.115
+],
+"dpm": 844,
+"cc": 0.47,
+"games": 138,
+"heal": 0.25,
+"tags": [
+"Assassin",
+"Mage"
+]
+},
+"Lucian": {
+"mix": [
+0.893,
+0.086,
+0.021
+],
+"dpm": 946,
+"cc": 0.07,
+"games": 119,
+"heal": 0.25,
+"tags": [
+"Marksman",
+"Assassin"
+]
+},
+"Lulu": {
+"mix": [
+0.165,
+0.802,
+0.033
+],
+"dpm": 258,
+"cc": 1.2,
+"games": 109,
+"heal": 0.0,
+"tags": [
+"Support",
+"Mage"
+]
+},
+"Lux": {
+"mix": [
+0.046,
+0.904,
+0.05
+],
+"dpm": 829,
+"cc": 1.56,
+"games": 256,
+"heal": 0.0,
+"tags": [
+"Mage",
+"Support"
+]
+},
+"Malphite": {
+"mix": [
+0.261,
+0.711,
+0.028
+],
+"dpm": 713,
+"cc": 1.13,
+"games": 180,
+"heal": 0.0,
+"tags": [
+"Tank",
+"Mage"
+]
+},
+"Malzahar": {
+"mix": [
+0.02,
+0.962,
+0.017
+],
+"dpm": 849,
+"cc": 1.9,
+"games": 170,
+"heal": 0.0,
+"tags": [
+"Mage"
+]
+},
+"Maokai": {
+"mix": [
+0.112,
+0.83,
+0.057
+],
+"dpm": 594,
+"cc": 2.36,
+"games": 63,
+"heal": 0.25,
+"tags": [
+"Tank",
+"Support"
+]
+},
+"MasterYi": {
+"mix": [
+0.675,
+0.021,
+0.303
+],
+"dpm": 813,
+"cc": 0.24,
+"games": 117,
+"heal": 0.25,
+"tags": [
+"Fighter",
+"Assassin"
+]
+},
+"Mel": {
+"mix": [
+0.054,
+0.923,
+0.023
+],
+"dpm": 883,
+"cc": 1.11,
+"games": 99,
+"heal": 0.0,
+"tags": [
+"Mage",
+"Support"
+]
+},
+"Milio": {
+"mix": [
+0.175,
+0.803,
+0.022
+],
+"dpm": 193,
+"cc": 0.75,
+"games": 91,
+"heal": 0.5,
+"tags": [
+"Support",
+"Mage"
+]
+},
+"MissFortune": {
+"mix": [
+0.905,
+0.058,
+0.037
+],
+"dpm": 911,
+"cc": 0.29,
+"games": 162,
+"heal": 0.0,
+"tags": [
+"Marksman",
+"Mage"
+]
+},
+"MonkeyKing": {
+"mix": [
+0.778,
+0.137,
+0.085
+],
+"dpm": 669,
+"cc": 0.72,
+"games": 149,
+"heal": 0.0,
+"tags": [
+"Fighter",
+"Tank"
+]
+},
+"Mordekaiser": {
+"mix": [
+0.111,
+0.837,
+0.053
+],
+"dpm": 910,
+"cc": 0.59,
+"games": 141,
+"heal": 0.25,
+"tags": [
+"Fighter",
+"Mage"
+]
+},
+"Morgana": {
+"mix": [
+0.045,
+0.888,
+0.068
+],
+"dpm": 634,
+"cc": 2.03,
+"games": 91,
+"heal": 0.5,
+"tags": [
+"Support",
+"Mage"
+]
+},
+"Naafiri": {
+"mix": [
+0.885,
+0.033,
+0.082
+],
+"dpm": 881,
+"cc": 0.18,
+"games": 75,
+"heal": 0.5,
+"tags": [
+"Assassin",
+"Fighter"
+]
+},
+"Nami": {
+"mix": [
+0.111,
+0.866,
+0.022
+],
+"dpm": 312,
+"cc": 1.13,
+"games": 144,
+"heal": 2.0,
+"tags": [
+"Support",
+"Mage"
+]
+},
+"Nasus": {
+"mix": [
+0.779,
+0.205,
+0.016
+],
+"dpm": 766,
+"cc": 0.67,
+"games": 135,
+"heal": 0.25,
+"tags": [
+"Fighter",
+"Tank"
+]
+},
+"Nautilus": {
+"mix": [
+0.282,
+0.64,
+0.078
+],
+"dpm": 377,
+"cc": 2.39,
+"games": 135,
+"heal": 0.0,
+"tags": [
+"Tank",
+"Support"
+]
+},
+"Neeko": {
+"mix": [
+0.088,
+0.87,
+0.042
+],
+"dpm": 680,
+"cc": 1.58,
+"games": 30,
+"heal": 0.0,
+"tags": [
+"Mage",
+"Support"
+]
+},
+"Nidalee": {
+"mix": [
+0.055,
+0.847,
+0.098
+],
+"dpm": 634,
+"cc": 0.2,
+"games": 39,
+"heal": 0.25,
+"tags": [
+"Assassin",
+"Mage"
+]
+},
+"Nilah": {
+"mix": [
+0.976,
+0.002,
+0.021
+],
+"dpm": 760,
+"cc": 0.33,
+"games": 19,
+"heal": 0.6,
+"tags": [
+"Fighter",
+"Assassin"
+]
+},
+"Nocturne": {
+"mix": [
+0.828,
+0.053,
+0.119
+],
+"dpm": 735,
+"cc": 6.0,
+"games": 73,
+"heal": 0.25,
+"tags": [
+"Fighter",
+"Assassin"
+]
+},
+"Nunu": {
+"mix": [
+0.074,
+0.872,
+0.054
+],
+"dpm": 602,
+"cc": 1.31,
+"games": 53,
+"heal": 0.25,
+"tags": [
+"Tank",
+"Mage"
+]
+},
+"Olaf": {
+"mix": [
+0.699,
+0.002,
+0.299
+],
+"dpm": 871,
+"cc": 0.5,
+"games": 47,
+"heal": 0.25,
+"tags": [
+"Fighter",
+"Tank"
+]
+},
+"Orianna": {
+"mix": [
+0.049,
+0.937,
+0.014
+],
+"dpm": 712,
+"cc": 0.74,
+"games": 52,
+"heal": 0.0,
+"tags": [
+"Mage",
+"Support"
+]
+},
+"Ornn": {
+"mix": [
+0.323,
+0.646,
+0.032
+],
+"dpm": 733,
+"cc": 1.49,
+"games": 70,
+"heal": 0.0,
+"tags": [
+"Tank"
+]
+},
+"Pantheon": {
+"mix": [
+0.897,
+0.035,
+0.068
+],
+"dpm": 866,
+"cc": 0.87,
+"games": 127,
+"heal": 0.0,
+"tags": [
+"Fighter",
+"Assassin"
+]
+},
+"Poppy": {
+"mix": [
+0.792,
+0.135,
+0.073
+],
+"dpm": 659,
+"cc": 1.49,
+"games": 57,
+"heal": 0.0,
+"tags": [
+"Tank",
+"Fighter"
+]
+},
+"Pyke": {
+"mix": [
+0.727,
+0.0,
+0.273
+],
+"dpm": 469,
+"cc": 1.03,
+"games": 80,
+"heal": 0.0,
+"tags": [
+"Support",
+"Assassin"
+]
+},
+"Qiyana": {
+"mix": [
+0.806,
+0.07,
+0.124
+],
+"dpm": 823,
+"cc": 0.77,
+"games": 112,
+"heal": 0.0,
+"tags": [
+"Assassin"
+]
+},
+"Quinn": {
+"mix": [
+0.91,
+0.006,
+0.084
+],
+"dpm": 957,
+"cc": 1.07,
+"games": 46,
+"heal": 0.0,
+"tags": [
+"Marksman",
+"Assassin"
+]
+},
+"Rakan": {
+"mix": [
+0.173,
+0.728,
+0.099
+],
+"dpm": 262,
+"cc": 1.32,
+"games": 41,
+"heal": 0.25,
+"tags": [
+"Support"
+]
+},
+"Rammus": {
+"mix": [
+0.296,
+0.664,
+0.04
+],
+"dpm": 444,
+"cc": 1.36,
+"games": 56,
+"heal": 0.0,
+"tags": [
+"Tank"
+]
+},
+"RekSai": {
+"mix": [
+0.638,
+0.134,
+0.228
+],
+"dpm": 601,
+"cc": 1.0,
+"games": 24,
+"heal": 0.25,
+"tags": [
+"Fighter",
+"Tank"
+]
+},
+"Rell": {
+"mix": [
+0.231,
+0.695,
+0.075
+],
+"dpm": 330,
+"cc": 1.46,
+"games": 72,
+"heal": 0.0,
+"tags": [
+"Tank",
+"Support"
+]
+},
+"Renata": {
+"mix": [
+0.146,
+0.641,
+0.213
+],
+"dpm": 364,
+"cc": 1.02,
+"games": 36,
+"heal": 0.25,
+"tags": [
+"Support",
+"Mage"
+]
+},
+"Renekton": {
+"mix": [
+0.759,
+0.181,
+0.06
+],
+"dpm": 830,
+"cc": 0.86,
+"games": 118,
+"heal": 0.25,
+"tags": [
+"Fighter",
+"Tank"
+]
+},
+"Rengar": {
+"mix": [
+0.846,
+0.051,
+0.103
+],
+"dpm": 778,
+"cc": 0.5,
+"games": 74,
+"heal": 0.25,
+"tags": [
+"Assassin",
+"Fighter"
+]
+},
+"Riven": {
+"mix": [
+0.936,
+0.002,
+0.062
+],
+"dpm": 673,
+"cc": 1.05,
+"games": 70,
+"heal": 0.0,
+"tags": [
+"Fighter",
+"Assassin"
+]
+},
+"Rumble": {
+"mix": [
+0.035,
+0.917,
+0.048
+],
+"dpm": 986,
+"cc": 0.56,
+"games": 24,
+"heal": 0.0,
+"tags": [
+"Fighter",
+"Mage"
+]
+},
+"Ryze": {
+"mix": [
+0.032,
+0.946,
+0.021
+],
+"dpm": 845,
+"cc": 0.75,
+"games": 26,
+"heal": 0.0,
+"tags": [
+"Mage"
+]
+},
+"Samira": {
+"mix": [
+0.864,
+0.104,
+0.032
+],
+"dpm": 927,
+"cc": 0.1,
+"games": 92,
+"heal": 0.25,
+"tags": [
+"Marksman",
+"Assassin"
+]
+},
+"Sejuani": {
+"mix": [
+0.591,
+0.36,
+0.049
+],
+"dpm": 644,
+"cc": 1.18,
+"games": 52,
+"heal": 0.0,
+"tags": [
+"Tank"
+]
+},
+"Senna": {
+"mix": [
+0.873,
+0.107,
+0.019
+],
+"dpm": 753,
+"cc": 1.32,
+"games": 128,
+"heal": 0.25,
+"tags": [
+"Support",
+"Marksman"
+]
+},
+"Seraphine": {
+"mix": [
+0.087,
+0.892,
+0.021
+],
+"dpm": 502,
+"cc": 1.26,
+"games": 185,
+"heal": 0.25,
+"tags": [
+"Support",
+"Mage"
+]
+},
+"Sett": {
+"mix": [
+0.749,
+0.003,
+0.248
+],
+"dpm": 923,
+"cc": 0.99,
+"games": 128,
+"heal": 0.0,
+"tags": [
+"Fighter",
+"Tank"
+]
+},
+"Shaco": {
+"mix": [
+0.232,
+0.635,
+0.134
+],
+"dpm": 730,
+"cc": 0.99,
+"games": 107,
+"heal": 0.0,
+"tags": [
+"Assassin"
+]
+},
+"Shen": {
+"mix": [
+0.519,
+0.413,
+0.068
+],
+"dpm": 606,
+"cc": 1.14,
+"games": 111,
+"heal": 0.0,
+"tags": [
+"Tank"
+]
+},
+"Shyvana": {
+"mix": [
+0.458,
+0.363,
+0.179
+],
+"dpm": 745,
+"cc": 0.49,
+"games": 136,
+"heal": 0.25,
+"tags": [
+"Fighter",
+"Tank"
+]
+},
+"Singed": {
+"mix": [
+0.037,
+0.938,
+0.026
+],
+"dpm": 829,
+"cc": 1.45,
+"games": 58,
+"heal": 0.0,
+"tags": [
+"Tank",
+"Mage"
+]
+},
+"Sion": {
+"mix": [
+0.677,
+0.288,
+0.034
+],
+"dpm": 830,
+"cc": 1.48,
+"games": 89,
+"heal": 0.25,
+"tags": [
+"Tank",
+"Fighter"
+]
+},
+"Sivir": {
+"mix": [
+0.979,
+0.005,
+0.016
+],
+"dpm": 884,
+"cc": 0.04,
+"games": 54,
+"heal": 0.25,
+"tags": [
+"Marksman"
+]
+},
+"Skarner": {
+"mix": [
+0.632,
+0.32,
+0.049
+],
+"dpm": 753,
+"cc": 1.49,
+"games": 24,
+"heal": 0.0,
+"tags": [
+"Tank",
+"Fighter"
+]
+},
+"Smolder": {
+"mix": [
+0.672,
+0.199,
+0.13
+],
+"dpm": 1030,
+"cc": 0.39,
+"games": 116,
+"heal": 0.25,
+"tags": [
+"Marksman",
+"Mage"
+]
+},
+"Sona": {
+"mix": [
+0.2,
+0.785,
+0.015
+],
+"dpm": 377,
+"cc": 0.56,
+"games": 61,
+"heal": 2.0,
+"tags": [
+"Support",
+"Mage"
+]
+},
+"Soraka": {
+"mix": [
+0.117,
+0.833,
+0.05
+],
+"dpm": 209,
+"cc": 1.31,
+"games": 86,
+"heal": 2.0,
+"tags": [
+"Support",
+"Mage"
+]
+},
+"Swain": {
+"mix": [
+0.07,
+0.895,
+0.035
+],
+"dpm": 756,
+"cc": 1.62,
+"games": 105,
+"heal": 2.0,
+"tags": [
+"Mage",
+"Support"
+]
+},
+"Sylas": {
+"mix": [
+0.029,
+0.896,
+0.075
+],
+"dpm": 801,
+"cc": 0.81,
+"games": 206,
+"heal": 0.25,
+"tags": [
+"Mage",
+"Assassin"
+]
+},
+"Syndra": {
+"mix": [
+0.03,
+0.903,
+0.067
+],
+"dpm": 942,
+"cc": 1.42,
+"games": 141,
+"heal": 0.0,
+"tags": [
+"Mage"
+]
+},
+"TahmKench": {
+"mix": [
+0.208,
+0.744,
+0.048
+],
+"dpm": 691,
+"cc": 1.27,
+"games": 106,
+"heal": 0.5,
+"tags": [
+"Tank",
+"Support"
+]
+},
+"Taliyah": {
+"mix": [
+0.029,
+0.926,
+0.045
+],
+"dpm": 874,
+"cc": 1.21,
+"games": 22,
+"heal": 0.0,
+"tags": [
+"Mage",
+"Support"
+]
+},
+"Talon": {
+"mix": [
+0.897,
+0.004,
+0.099
+],
+"dpm": 876,
+"cc": 0.22,
+"games": 96,
+"heal": 0.25,
+"tags": [
+"Assassin"
+]
+},
+"Taric": {
+"mix": [
+0.295,
+0.644,
+0.061
+],
+"dpm": 253,
+"cc": 1.4,
+"games": 41,
+"heal": 0.25,
+"tags": [
+"Support",
+"Tank"
+]
+},
+"Teemo": {
+"mix": [
+0.146,
+0.792,
+0.062
+],
+"dpm": 947,
+"cc": 1.47,
+"games": 170,
+"heal": 0.0,
+"tags": [
+"Marksman",
+"Mage"
+]
+},
+"Thresh": {
+"mix": [
+0.137,
+0.783,
+0.08
+],
+"dpm": 323,
+"cc": 1.41,
+"games": 188,
+"heal": 0.0,
+"tags": [
+"Support",
+"Tank"
+]
+},
+"Tristana": {
+"mix": [
+0.897,
+0.082,
+0.021
+],
+"dpm": 861,
+"cc": 0.24,
+"games": 194,
+"heal": 0.0,
+"tags": [
+"Marksman",
+"Assassin"
+]
+},
+"Trundle": {
+"mix": [
+0.822,
+0.13,
+0.048
+],
+"dpm": 676,
+"cc": 0.82,
+"games": 70,
+"heal": 0.6,
+"tags": [
+"Fighter",
+"Tank"
+]
+},
+"Tryndamere": {
+"mix": [
+0.898,
+0.005,
+0.096
+],
+"dpm": 826,
+"cc": 0.52,
+"games": 99,
+"heal": 0.25,
+"tags": [
+"Fighter",
+"Assassin"
+]
+},
+"TwistedFate": {
+"mix": [
+0.148,
+0.829,
+0.023
+],
+"dpm": 819,
+"cc": 1.4,
+"games": 91,
+"heal": 0.0,
+"tags": [
+"Mage",
+"Marksman"
+]
+},
+"Twitch": {
+"mix": [
+0.764,
+0.063,
+0.173
+],
+"dpm": 1017,
+"cc": 0.31,
+"games": 101,
+"heal": 0.0,
+"tags": [
+"Marksman",
+"Assassin"
+]
+},
+"Udyr": {
+"mix": [
+0.572,
+0.389,
+0.039
+],
+"dpm": 703,
+"cc": 1.0,
+"games": 88,
+"heal": 0.25,
+"tags": [
+"Fighter",
+"Tank"
+]
+},
+"Urgot": {
+"mix": [
+0.894,
+0.005,
+0.101
+],
+"dpm": 821,
+"cc": 0.95,
+"games": 75,
+"heal": 0.0,
+"tags": [
+"Fighter",
+"Tank"
+]
+},
+"Varus": {
+"mix": [
+0.504,
+0.485,
+0.011
+],
+"dpm": 839,
+"cc": 0.93,
+"games": 53,
+"heal": 0.0,
+"tags": [
+"Marksman",
+"Mage"
+]
+},
+"Vayne": {
+"mix": [
+0.743,
+0.041,
+0.217
+],
+"dpm": 880,
+"cc": 0.4,
+"games": 88,
+"heal": 0.0,
+"tags": [
+"Marksman",
+"Assassin"
+]
+},
+"Veigar": {
+"mix": [
+0.025,
+0.95,
+0.025
+],
+"dpm": 934,
+"cc": 0.7,
+"games": 125,
+"heal": 0.0,
+"tags": [
+"Mage"
+]
+},
+"Velkoz": {
+"mix": [
+0.019,
+0.727,
+0.254
+],
+"dpm": 869,
+"cc": 0.97,
+"games": 110,
+"heal": 0.0,
+"tags": [
+"Mage",
+"Support"
+]
+},
+"Vex": {
+"mix": [
+0.052,
+0.908,
+0.04
+],
+"dpm": 1001,
+"cc": 1.2,
+"games": 63,
+"heal": 0.0,
+"tags": [
+"Mage"
+]
+},
+"Vi": {
+"mix": [
+0.888,
+0.003,
+0.109
+],
+"dpm": 643,
+"cc": 0.98,
+"games": 81,
+"heal": 0.0,
+"tags": [
+"Fighter",
+"Assassin"
+]
+},
+"Viego": {
+"mix": [
+0.821,
+0.082,
+0.098
+],
+"dpm": 765,
+"cc": 0.56,
+"games": 147,
+"heal": 0.5,
+"tags": [
+"Fighter",
+"Assassin"
+]
+},
+"Viktor": {
+"mix": [
+0.026,
+0.961,
+0.013
+],
+"dpm": 944,
+"cc": 0.91,
+"games": 169,
+"heal": 0.0,
+"tags": [
+"Mage"
+]
+},
+"Vladimir": {
+"mix": [
+0.026,
+0.959,
+0.015
+],
+"dpm": 1042,
+"cc": 0.17,
+"games": 96,
+"heal": 2.0,
+"tags": [
+"Mage",
+"Fighter"
+]
+},
+"Volibear": {
+"mix": [
+0.478,
+0.475,
+0.047
+],
+"dpm": 798,
+"cc": 0.97,
+"games": 103,
+"heal": 0.25,
+"tags": [
+"Fighter",
+"Tank"
+]
+},
+"Warwick": {
+"mix": [
+0.499,
+0.46,
+0.04
+],
+"dpm": 713,
+"cc": 1.04,
+"games": 99,
+"heal": 2.0,
+"tags": [
+"Fighter",
+"Tank"
+]
+},
+"Xayah": {
+"mix": [
+0.981,
+0.005,
+0.013
+],
+"dpm": 835,
+"cc": 0.61,
+"games": 68,
+"heal": 0.0,
+"tags": [
+"Marksman"
+]
+},
+"Xerath": {
+"mix": [
+0.022,
+0.955,
+0.024
+],
+"dpm": 928,
+"cc": 0.88,
+"games": 135,
+"heal": 0.0,
+"tags": [
+"Mage",
+"Support"
+]
+},
+"XinZhao": {
+"mix": [
+0.817,
+0.12,
+0.062
+],
+"dpm": 761,
+"cc": 0.91,
+"games": 61,
+"heal": 0.25,
+"tags": [
+"Fighter",
+"Tank"
+]
+},
+"Yasuo": {
+"mix": [
+0.883,
+0.085,
+0.033
+],
+"dpm": 790,
+"cc": 0.82,
+"games": 277,
+"heal": 0.0,
+"tags": [
+"Fighter",
+"Assassin"
+]
+},
+"Yone": {
+"mix": [
+0.706,
+0.155,
+0.139
+],
+"dpm": 938,
+"cc": 0.8,
+"games": 276,
+"heal": 0.0,
+"tags": [
+"Fighter",
+"Assassin"
+]
+},
+"Yorick": {
+"mix": [
+0.649,
+0.312,
+0.039
+],
+"dpm": 886,
+"cc": 0.32,
+"games": 78,
+"heal": 0.25,
+"tags": [
+"Fighter",
+"Tank"
+]
+},
+"Yunara": {
+"mix": [
+0.647,
+0.334,
+0.019
+],
+"dpm": 893,
+"cc": 0.32,
+"games": 203,
+"heal": 0.0,
+"tags": [
+"Marksman"
+]
+},
+"Yuumi": {
+"mix": [
+0.035,
+0.934,
+0.031
+],
+"dpm": 284,
+"cc": 0.7,
+"games": 65,
+"heal": 0.6,
+"tags": [
+"Support",
+"Mage"
+]
+},
+"Zaahen": {
+"mix": [
+0.89,
+0.041,
+0.069
+],
+"dpm": 938,
+"cc": 1.0,
+"games": 61,
+"heal": 0.5,
+"tags": [
+"Fighter"
+]
+},
+"Zac": {
+"mix": [
+0.062,
+0.884,
+0.054
+],
+"dpm": 659,
+"cc": 1.59,
+"games": 59,
+"heal": 2.0,
+"tags": [
+"Tank",
+"Fighter"
+]
+},
+"Zed": {
+"mix": [
+0.868,
+0.035,
+0.097
+],
+"dpm": 940,
+"cc": 0.26,
+"games": 156,
+"heal": 0.0,
+"tags": [
+"Assassin"
+]
+},
+"Zeri": {
+"mix": [
+0.774,
+0.204,
+0.023
+],
+"dpm": 905,
+"cc": 0.21,
+"games": 71,
+"heal": 0.0,
+"tags": [
+"Marksman"
+]
+},
+"Ziggs": {
+"mix": [
+0.027,
+0.957,
+0.016
+],
+"dpm": 1047,
+"cc": 0.57,
+"games": 47,
+"heal": 0.0,
+"tags": [
+"Mage"
+]
+},
+"Zilean": {
+"mix": [
+0.114,
+0.84,
+0.046
+],
+"dpm": 373,
+"cc": 0.96,
+"games": 58,
+"heal": 0.25,
+"tags": [
+"Support",
+"Mage"
+]
+},
+"Zoe": {
+"mix": [
+0.07,
+0.751,
+0.178
+],
+"dpm": 877,
+"cc": 1.38,
+"games": 62,
+"heal": 0.0,
+"tags": [
+"Mage"
+]
+},
+"Zyra": {
+"mix": [
+0.046,
+0.887,
+0.067
+],
+"dpm": 755,
+"cc": 1.52,
+"games": 75,
+"heal": 0.0,
+"tags": [
+"Mage",
+"Support"
+]
+}
+}

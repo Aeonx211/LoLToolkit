@@ -1,0 +1,7 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "toolkit", "runtimeExecutable": "python", "runtimeArgs": ["-m", "webui"], "port": 8765 },
+    { "name": "static", "runtimeExecutable": "python", "runtimeArgs": ["-m", "http.server", "8766", "--bind", "127.0.0.1"], "port": 8766 }
+  ]
+}

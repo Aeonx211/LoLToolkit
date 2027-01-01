@@ -1,0 +1,53 @@
+from build_sim.data import parse_item_stats
+from champion_stats.backfill import backfill
+from data_layer import BULK, DataDragon, DataLayer
+from live_advisor.build_predict import is_legendary
+from live_advisor.healing import GW_CONSIDER, GW_HIGH, ITEM_CAP, ITEM_WEIGHT, item_heal_kinds
+
+from . import profiles
+from .catalog import build_catalog, item_names
+from .states import match_states
+
+ACCOUNTS = ("NotTilted#Salt", "Aeoen#NA1")
+CHAMPION = "Lillia"
+RANKED = (420, 440)
+
+
+def static_payload(dd: DataDragon, games):
+    """Everything the engine needs besides the games: item data and the profiles of the champions in them."""
+    items = dd.items()
+    known = profiles.load()
+    used = {p["champion"] for g in games for p in g["players"]}
+    owned = {i for g in games for p in g["players"] for f in p["frames"] for i in f["items"]}
+    names = item_names(items)
+    finished = [int(i) for i, d in items.items() if is_legendary(d)]
+    catalog = build_catalog(items)
+    for i in owned & set(finished) - set(catalog):  # bought but never suggested: still count their stats
+        catalog[i] = {"name": items[str(i)]["name"], "cost": items[str(i)]["gold"]["total"],
+                      "stats": parse_item_stats(items[str(i)]["description"])}
+    return {"version": dd.latest_version(), "catalog": catalog, "finished": finished,
+            "lillia": dd.champion(CHAMPION)["stats"],
+            "names": {i: names[i] for i in owned if i in names},
+            "profiles": {c: known[c] for c in used if c in known},
+            "healing": {"consider": GW_CONSIDER, "high": GW_HIGH, "item_weight": ITEM_WEIGHT, "item_cap": ITEM_CAP,
+                        "items": [int(i) for i in item_heal_kinds(dd)]}}
+
+
+def load_games(layer: DataLayer, dd: DataDragon, riot_id, count=10, match_id=None, progress=None, priority=BULK):
+    """The player's latest ranked Lillia games (or one given match) as minute-by-minute states, newest first."""
+    puuid = layer.resolve_riot_id(riot_id)
+    if match_id:
+        if layer.match_with_timeline(match_id, priority) is None:
+            raise LookupError(f"Match {match_id} not found")
+        ids = [match_id]
+    else:
+        ids = backfill(layer, puuid, CHAMPION, RANKED, count, progress, priority)
+    items = dd.items()
+    games = [g for g in (match_states(*layer.store.get_match(i), puuid, items) for i in ids) if g]
+    if match_id:
+        if not games:
+            raise LookupError(f"{riot_id} has no finished game {match_id}")
+        me = next(p for p in games[0]["players"] if p["me"])
+        if me["champion"] != CHAMPION:
+            raise LookupError(f"{riot_id} played {me['champion']} in {match_id}; this tab only knows {CHAMPION}")
+    return {"riot_id": riot_id, "games": games, **static_payload(dd, games)}

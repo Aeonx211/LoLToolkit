@@ -1,0 +1,84 @@
+"use strict";
+// Behaviour of the browser's item engine on a made-up game. Run by test_item_path.py, or: node tests/test_item_engine.js
+const assert = require("assert");
+const path = require("path");
+const E = require(path.join(__dirname, "..", "webui", "static", "item_engine.js"));
+const data = JSON.parse(require("fs").readFileSync(process.argv[2], "utf8"));
+const { ID } = E;
+
+const TEAMS = {
+  ad: ["Zed", "Talon", "Jinx", "Garen", "Leona"], ap: ["Ahri", "Karthus", "Velkoz", "Malphite", "Soraka"],
+};
+function game(enemies, { mine = 9000, theirs = 9000, mr = 50, hp = 2400, items = [], cash = 1300 } = {}) {
+  const frame = (o) => [0, 1].map(() => Object.assign({ lvl: 12, gold: 9000, cash: 0, hp: 2200, armor: 70, mr: 50, ap: 0, kda: [3, 3, 3], items: [], dmg: [0, 0, 0] }, o));
+  const roles = ["TOP", "MIDDLE", "BOTTOM", "JUNGLE", "UTILITY"];
+  const allies = ["Garen", "Ahri", "Jinx", "Lillia", "Leona"].map((champion, i) => ({ champion, role: roles[i], ally: true, me: champion === "Lillia",
+    frames: frame(champion === "Lillia" ? { gold: mine, items, cash } : {}) }));
+  return { times: [0, 60], players: allies.concat(enemies.map((champion, i) => ({ champion, role: roles[i], ally: false, me: false, frames: frame({ gold: theirs, mr, hp }) }))) };
+}
+const at = (g, whatIf) => E.situation(data, g, 1, whatIf);
+const open = [ID.liandry, ID.rift];
+const scores = (st, kind) => Object.fromEntries(E.rank(data, st, open, kind || "item").map((r) => [r.id, r.score]));
+
+const tests = {
+  "armor against physical teams, magic resist against magic teams"() {
+    const ad = scores(at(game(TEAMS.ad))), ap = scores(at(game(TEAMS.ap)));
+    assert(ad[ID.zhonya] > ad[ID.banshee] && ap[ID.banshee] > ap[ID.zhonya]);
+    const adB = scores(at(game(TEAMS.ad)), "boots"), apB = scores(at(game(TEAMS.ap)), "boots");
+    assert(adB[ID.steel] > adB[ID.mercs] && apB[ID.mercs] > apB[ID.steel]);
+  },
+  "penetration gains value as they buy magic resist"() {
+    const low = scores(at(game(TEAMS.ad, { mr: 40 }))), high = scores(at(game(TEAMS.ad, { mr: 130 })));
+    assert(high[ID.void] / high[ID.shadow] > low[ID.void] / low[ID.shadow]);
+  },
+  "anti-heal only counts against healing"() {
+    const util = (team) => E.rank(data, at(game(team)), open, "item").find((r) => r.id === ID.morello).util;
+    assert.strictEqual(util(TEAMS.ad), 0);
+    assert(util(TEAMS.ap) > 0); // Soraka
+  },
+  "standing moves the damage and survival weights"() {
+    const g = game(TEAMS.ad), w = (whatIf) => at(g, whatIf).w;
+    assert(w({ me: 1, team: 1 }) > w({}), "both ahead leans to damage");
+    assert(w({ me: 1, team: -1 }) < w({ me: 1, team: 1 }), "carrying a losing team means staying alive");
+    assert(w({ me: -1, team: 1 }) < w({}), "behind on a winning team plays for the others");
+    assert(at(g, { me: -1 }).costPower > at(g).costPower, "behind, cheap items count for more");
+  },
+  "ahead, damage gains on pure resists; behind on a winning team it's the reverse"() {
+    const g = game(TEAMS.ap), edge = (whatIf) => { const s = scores(at(g, whatIf)); return s[ID.shadow] / s[ID.kaenic]; };
+    assert(edge({ me: 1, team: 1 }) > edge({}) && edge({ me: -1, team: 1 }) < edge({}));
+  },
+  "the third-slot timeline covers every minute once"() {
+    const g = game(TEAMS.ad), spans = E.slotTimeline(data, g, {}, open, 0);
+    assert.deepStrictEqual([spans[0].from, spans[spans.length - 1].to], [0, g.times.length - 1]);
+  },
+  "a fed enemy shifts the damage mix"() {
+    const g = game(["Zed", "Ahri", "Jinx", "Garen", "Leona"]);
+    const ahri = g.players.findIndex((p) => p.champion === "Ahri" && !p.ally);
+    assert(at(g, { enemies: { [ahri]: { state: "fed" } } }).mix[1] > at(g).mix[1]);
+  },
+  "what-ifs don't change the loaded game"() {
+    const g = game(TEAMS.ad), before = JSON.stringify(g);
+    at(g, { me: 1, team: -1, enemies: { 5: { state: "fed", mr: true } } });
+    assert.strictEqual(JSON.stringify(g), before);
+  },
+  "plan keeps owned items, never repeats and allows one Blight item"() {
+    const st = at(game(TEAMS.ap, { items: [ID.liandry, ID.greaves], mr: 120 })), p = E.plan(data, st, open);
+    assert.deepStrictEqual([p.owned, p.boots], [[ID.liandry], ID.greaves]);
+    assert.strictEqual(p.path[0].pick.id, ID.rift);
+    const all = p.owned.concat(p.path.map((s) => s.pick.id));
+    assert.strictEqual(all.length, 5);
+    assert.strictEqual(new Set(all).size, 5);
+    assert(all.filter((i) => [ID.void, ID.crypt, ID.blood].includes(i)).length <= 1);
+  },
+  "next purchase fits the gold in hand and uses components owned"() {
+    const full = data.catalog[ID.liandry].cost, piece = data.catalog[ID.liandry].from[0].id;
+    assert.strictEqual(E.remainingCost(data, ID.liandry, []), full);
+    assert.strictEqual(E.remainingCost(data, ID.liandry, [piece]), full - data.catalog[piece].cost);
+    assert(E.nextPiece(data, ID.liandry, [], 1300).cost <= 1300);
+    assert(E.nextPiece(data, ID.liandry, [], full).finishes);
+    assert.strictEqual(E.nextPiece(data, ID.liandry, [], 50), null);
+  },
+};
+for (const [name, run] of Object.entries(tests)) {
+  try { run(); } catch (e) { console.error(`FAILED: ${name}\n${e.stack}`); process.exitCode = 1; }
+}

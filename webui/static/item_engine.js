@@ -1,0 +1,365 @@
+"use strict";
+// Lillia item recommendations from one moment of a match. No DOM here, so Node can test it.
+//
+// A build is worth (damage it deals)^w * (time it survives)^(1-w) in an 8-second fight against these five enemies.
+// An item's score is how much it raises that, plus a small utility bonus, divided by a power of its cost. The numbers
+// in ITEM_FACTS and LILLIA come from Meraki / Data Dragon (patch 16.24); everything in JUDGEMENT is a hand-set opinion.
+const ItemEngine = (() => {
+  const LILLIA = {
+    q: { base: [35, 45, 55, 65, 75], ap: 0.35, cd: [6, 5.5, 5, 4.5, 4] },     // plus the same again as true damage on the edge
+    w: { base: [240, 300, 360, 420, 480], ap: 1.05, cd: [14, 13, 12, 11, 10] }, // centre hit
+    e: { base: [60, 85, 110, 135, 160], ap: 0.5, cd: [12, 12, 12, 12, 12] },
+    r: { base: [100, 150, 200], ap: 0.4 },
+    burn: { pct: 0.05, perAp: 0.000125, seconds: 3 },
+    heal: { lo: 6, hi: 90, ap: 0.3, seconds: 3, extraTarget: 0.15 },
+  };
+  const CONQUEROR = { lo: 1.8, hi: 4, stacks: 12, heal: 0.08 };
+  const RUNE_AP = 18; // two adaptive shards
+
+  // Ids used by name below.
+  const ID = { liandry: 6653, rift: 4633, rylai: 3116, cosmic: 4629, zhonya: 3157, banshee: 3102, rabadon: 3089,
+    void: 3135, crypt: 3137, blood: 8010, abyssal: 8020, blackfire: 2503, morello: 3165, shadow: 4645, despair: 2502,
+    visage: 3065, fon: 4401, kaenic: 2504, jaksho: 6665, frozen: 3110, randuin: 3143,
+    greaves: 3008, swift: 3009, sorc: 3020, steel: 3047, mercs: 3111, lucid: 3158 };
+  const UPGRADED_BOOTS = { 3168: 3008, 3170: 3009, 3175: 3020, 3174: 3047, 3173: 3111, 3171: 3158 };
+  // Only one Blight item can be owned.
+  const EXCLUSIVE = [[ID.void, ID.crypt, ID.blood]];
+
+  const JUDGEMENT = {
+    fightSeconds: 8,
+    targetsHit: 1.8,          // enemies an average ability reaches, for healing
+    edgeHit: 0.75, centreHit: 0.6, ultShare: 0.5, // how often Q's edge / W's centre land, and fights where R is up
+    weight: 0.5,              // damage vs staying alive
+    noFrontline: -0.07, twoFrontline: 0.06,
+    aheadTogether: 0.14, aheadAlone: -0.04, behindWithLead: -0.14, behindTogether: -0.06,
+    carryNeedsDamage: 0.08,   // fully ahead, an item with no damage costs you this much
+    switchMargin: 0.05,       // the slot timeline changes its mind only for a pick this much better
+    costPower: 0.5, costPowerBehind: 0.8, // behind, cheap items count for more
+    stasis: 0.1, stasisVsBurst: 0.3, spellShield: 0.05, spellShieldVsMagic: 0.1,
+    slow: 0.06, cosmicSpeed: 0.05, cryptHeal: 0.025, swiftSpeed: 0.03, bootsHaste: 0.01,
+    tenacityPerCc: 0.008,     // per point of enemy crowd control a minute
+    woundsConsider: 0.02, woundsHigh: 0.08,
+    clear: 0.06, clearUntil: 20, // burn items speed up camps; fades out by this minute
+    usualGold: 1.05, goldSpread: 0.18, // a normal Lillia's gold against the average carry's, and how far is fully ahead
+    closeCall: 0.9,           // alternatives within 90% of the best count as a close call
+  };
+
+  const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+  const sum = (xs) => xs.reduce((a, b) => a + b, 0);
+  const growth = (level) => (level - 1) * (0.7025 + 0.0175 * (level - 1));
+  const byLevel = (lo, hi, level) => lo + ((hi - lo) * (level - 1)) / 17;
+  const profileOf = (data, champion) => data.profiles[champion] || { mix: [0.5, 0.5, 0], dpm: 700, cc: 0.8, heal: 0, tags: [] };
+
+  // Skill order Q > W > E with R at 6 / 11 / 16, which is how she is played.
+  function ranks(level) {
+    const r = level >= 16 ? 3 : level >= 11 ? 2 : level >= 6 ? 1 : 0;
+    let left = level - r;
+    const out = { q: 1, w: 0, e: 0, r };
+    left -= 1;
+    for (const k of ["w", "e"]) if (left > 0) { out[k] = 1; left -= 1; }
+    for (const k of ["q", "w", "e"]) { const add = Math.min(left, 5 - out[k]); out[k] += add; left -= add; }
+    return out;
+  }
+
+  // ---------- reading the moment ----------
+  // whatIf: { me: -1|0|1, team: -1|0|1, enemies: { [index]: { state: "fed"|"behind", mr: true } } }
+  function situation(data, game, minute, whatIf) {
+    const wi = whatIf || {};
+    const at = clamp(minute, 0, game.times.length - 1);
+    const snap = (p, index) => {
+      const f = p.frames[at], prof = profileOf(data, p.champion);
+      const o = Object.assign({}, f, { champion: p.champion, role: p.role, ally: p.ally, me: p.me, prof, index });
+      return o;
+    };
+    const all = game.players.map(snap);
+    const me = all.find((p) => p.me), allies = all.filter((p) => p.ally && !p.me), enemies = all.filter((p) => !p.ally);
+
+    if (wi.me) {
+      me.gold = Math.max(500, me.gold * (1 + 0.2 * wi.me));
+      me.lvl = clamp(me.lvl + wi.me, 1, 18);
+    }
+    if (wi.team) for (const p of allies) p.gold = Math.max(500, p.gold + wi.team * 1000);
+    enemies.forEach((e) => {
+      const o = (wi.enemies || {})[e.index] || {};
+      e.override = o;
+      if (o.state === "fed") { e.gold *= 1.3; e.hp *= 1.08; }
+      if (o.state === "behind") e.gold *= 0.75;
+      if (o.mr) e.mr += 45;
+    });
+
+    const avgGold = sum(enemies.map((e) => e.gold)) / enemies.length || 1;
+    for (const e of enemies) {
+      e.fed = e.gold / avgGold;
+      e.threat = e.prof.dpm * Math.pow(e.fed, 1.5);
+      // Real damage so far, steadied by what the champion usually deals until there is enough of it.
+      const prior = 4000, seen = sum(e.dmg);
+      e.mix = e.prof.mix.map((share, n) => (share * prior + e.dmg[n]) / (prior + seen));
+      e.healScore = e.prof.heal + Math.min(data.healing.item_cap,
+        data.healing.item_weight * e.items.filter((i) => data.healing.items.includes(i)).length);
+    }
+    const threat = sum(enemies.map((e) => e.threat)) || 1;
+    for (const e of enemies) e.share = e.threat / threat;
+    const mix = [0, 1, 2].map((n) => sum(enemies.map((e) => e.share * e.mix[n])));
+    const tagShare = (tag) => sum(enemies.filter((e) => e.prof.tags.includes(tag)).map((e) => e.share));
+    const marksmen = tagShare("Marksman");
+    const healing = sum(enemies.map((e) => e.healScore));
+
+    // Standing: my gold against everyone who isn't a support, and the team gold difference.
+    const carries = all.filter((p) => p.role !== "UTILITY" && !p.me);
+    const ratio = me.gold / (sum(carries.map((p) => p.gold)) / (carries.length || 1) || 1);
+    const lead = me.gold + sum(allies.map((p) => p.gold)) - sum(enemies.map((p) => p.gold));
+    const mine = at < 3 && !wi.me ? 0 : clamp((ratio - JUDGEMENT.usualGold) / JUDGEMENT.goldSpread, -1, 1), team = clamp(lead / 5000, -1, 1);
+    const ehp = (p) => p.hp * (1 + (p.armor + p.mr) / 200);
+    const mid = all.map(ehp).sort((a, b) => a - b)[4] || 1;
+    const frontline = allies.filter((p) => p.prof.tags[0] === "Tank" || ehp(p) > 1.25 * mid);
+
+    const J = JUDGEMENT, why = [];
+    let w = J.weight, utility = 1, costPower = J.costPower;
+    const shift = (d, text) => { w += d; why.push({ d, text }); };
+    if (!frontline.length) shift(J.noFrontline, "No ally can stand in front, so you have to survive longer.");
+    if (frontline.length >= 2) shift(J.twoFrontline, `${frontline.length} allies can front for you, so lean into damage.`);
+    if (mine > 0.25 && team >= -0.1) shift(J.aheadTogether * mine, "You're ahead and so is the team or it's even: buy damage and end it.");
+    else if (mine > 0.25) shift(J.aheadAlone * mine, "You're ahead but the team isn't: you're the win condition and the target, so don't die.");
+    else if (mine < -0.25 && team > 0.1) {
+      shift(J.behindWithLead * -mine, "The team is ahead and you aren't: be the body and the crowd control, not the carry.");
+      utility = 1 + 0.4 * -mine;
+    } else if (mine < -0.25) shift(J.behindTogether * -mine, "You're behind: cheap items that work now beat expensive scaling.");
+    if (mine < 0) costPower += J.costPowerBehind * -mine;
+
+    return { minute: at, me, allies, enemies, mix, lead, mine, team, ratio, frontline, healing, marksmen,
+      burst: tagShare("Assassin"), autos: clamp(marksmen + 0.4 * tagShare("Fighter") * (mix[0] > 0.4 ? 1 : 0.5), 0, 1),
+      cc: sum(enemies.map((e) => e.prof.cc)), enemyHp: sum(enemies.map((e) => e.hp)) / 5, enemyMr: sum(enemies.map((e) => e.mr)) / 5,
+      w: clamp(w, 0.3, 0.72), utility, costPower, why };
+  }
+
+  // ---------- what a build does ----------
+  function buildStats(data, st, build) {
+    const level = st.me.lvl, g = growth(level), base = data.lillia, has = (id) => build.includes(id);
+    const t = {};
+    for (const id of build) for (const [k, v] of Object.entries((data.catalog[id] || {}).stats || {})) t[k] = (t[k] || 0) + v;
+    const conq = byLevel(CONQUEROR.lo, CONQUEROR.hi, level) * CONQUEROR.stacks * 0.7;
+    let ap = (t.ap || 0) + RUNE_AP + conq;
+    if (has(ID.rift)) ap += 0.02 * (t.hp || 0);
+    if (has(ID.blackfire)) ap *= 1 + 0.04 * JUDGEMENT.targetsHit;
+    if (has(ID.rabadon)) ap *= 1.3;
+    let armor = t.armor || 0, mr = t.mr || 0;
+    if (has(ID.fon)) mr += 70 * 0.55;      // stacks up over the fight
+    if (has(ID.jaksho)) { armor *= 1.16; mr *= 1.16; } // 30%, but only after 5 seconds
+    return { level, ap, haste: t.haste || 0, flatPen: t.magic_pen_flat || 0, pctPen: t.magic_pen_pct || 0, has,
+      hp: base.hp + base.hpperlevel * g + (t.hp || 0), bonusHp: t.hp || 0, omnivamp: t.omnivamp || 0,
+      armor: base.armor + base.armorperlevel * g + armor, mr: base.spellblock + base.spellblockperlevel * g + mr };
+  }
+
+  // Damage to one enemy over the fight, after resistances.
+  function damageTo(b, e) {
+    const J = JUDGEMENT, T = J.fightSeconds, L = LILLIA, r = ranks(b.level), at = (k) => Math.max(0, r[k] - 1);
+    const casts = (k) => (r[k] ? 1 + T / (L[k].cd[at(k)] * (100 / (100 + b.haste))) * 0.8 : 0);
+    const hit = (k) => L[k].base[at(k)] + L[k].ap * b.ap;
+    const q = casts("q") * hit("q");
+    let magic = q + casts("w") * hit("w") * (J.centreHit + (1 - J.centreHit) / 3) + casts("e") * hit("e") * 0.7;
+    let real = q * J.edgeHit;
+    if (r.r) magic += J.ultShare * (L.r.base[r.r - 1] + L.r.ap * b.ap);
+    magic += (T / L.burn.seconds) * (L.burn.pct + L.burn.perAp * b.ap) * e.hp;
+    let amp = 1;
+    if (b.has(ID.liandry)) { magic += 0.02 * T * e.hp; amp += 0.05; }
+    if (b.has(ID.blackfire)) magic += (T / 3) * (60 + 0.06 * b.ap);
+    if (b.has(ID.rift)) amp += 0.06;
+    if (b.has(ID.shadow)) amp += 0.2 * 0.4;
+    if (b.has(ID.despair)) magic += 2 * 0.03 * b.bonusHp;
+    let mr = e.mr;
+    if (b.has(ID.blood)) mr *= 1 - 0.3 * 0.75; // ramps up over four hits
+    mr = Math.max(0, mr * (1 - b.pctPen) - b.flatPen);
+    magic *= 100 / (100 + mr);
+    if (b.has(ID.abyssal)) magic *= 1.12;
+    if (b.has(ID.rylai)) amp *= 1 + J.slow; // slowed enemies eat more edges and centres
+    if (b.has(ID.cosmic)) amp *= 1 + J.cosmicSpeed;
+    return (magic + real) * amp;
+  }
+
+  function evaluate(data, st, build) {
+    const J = JUDGEMENT, T = J.fightSeconds, b = buildStats(data, st, build);
+    let offence = 0, dealt = 0;
+    const weights = st.enemies.map((e) => 0.1 + 0.5 * e.share), total = sum(weights);
+    st.enemies.forEach((e, n) => {
+      const d = damageTo(b, e);
+      offence += (weights[n] / total) * (d / Math.max(e.hp, 1));
+      dealt += (weights[n] / total) * d;
+    });
+    // Healing over the fight: Dream Dust, omnivamp, Conqueror.
+    let heal = (T / LILLIA.heal.seconds) * (byLevel(LILLIA.heal.lo, LILLIA.heal.hi, b.level) + LILLIA.heal.ap * b.ap)
+      * (1 + LILLIA.heal.extraTarget * (J.targetsHit - 1));
+    let vamp = b.omnivamp;
+    if (b.has(ID.greaves)) vamp += 0.006 * Math.min(10, st.me.kda[0] + st.me.kda[2]);
+    if (b.has(ID.rift)) vamp += 0.1 * 0.5;
+    heal += dealt * J.targetsHit * (vamp + CONQUEROR.heal * 0.5);
+    if (b.has(ID.despair)) heal += 2 * 2.5 * 0.03 * b.bonusHp * J.targetsHit * 0.65;
+    if (b.has(ID.visage)) heal *= 1.25;
+    let [physical, magic, real] = st.mix;
+    if (b.has(ID.steel)) physical *= 1 - 0.1 * st.autos;
+    if (b.has(ID.frozen)) physical *= 1 - 0.2 * st.autos;
+    if (b.has(ID.randuin)) physical *= 1 - 0.3 * st.marksmen * 0.4; // crit share of marksmen damage
+    const taken = physical * (100 / (100 + b.armor)) + magic * (100 / (100 + b.mr)) + real;
+    let pool = b.hp + heal * 0.7; // some healing always comes too late
+    if (b.has(ID.kaenic)) pool += 0.15 * b.hp * Math.min(1, magic * 1.5);
+    let survive = pool / taken;
+    if (b.has(ID.zhonya)) survive *= 1 + J.stasis + J.stasisVsBurst * st.burst;
+    if (b.has(ID.banshee)) survive *= 1 + J.spellShield + J.spellShieldVsMagic * st.mix[1];
+    if (b.has(ID.rylai)) survive *= 1 + J.slow * 0.5;
+    if (b.has(ID.cosmic)) survive *= 1 + J.cosmicSpeed * 0.5;
+    return { offence, survive, stats: b };
+  }
+
+  function utilityOf(data, st, build, id) {
+    const J = JUDGEMENT;
+    let u = 0;
+    if (id === ID.morello && !build.includes(ID.morello)) {
+      u += st.healing >= data.healing.high ? J.woundsHigh : st.healing >= data.healing.consider ? J.woundsConsider : 0;
+    }
+    if (id === ID.liandry || id === ID.blackfire) u += J.clear * clamp(1 - st.minute / J.clearUntil, 0, 1);
+    if (id === ID.crypt) u += J.cryptHeal;
+    if (id === ID.rylai || id === ID.abyssal || id === ID.blood || id === ID.frozen) u += 0.015; // help the whole team
+    if (id === ID.swift) u += J.swiftSpeed;
+    if (id === ID.lucid) u += J.bootsHaste;
+    if (id === ID.mercs) u += J.tenacityPerCc * st.cc;
+    return u * st.utility;
+  }
+
+  // ---------- reasons in plain words ----------
+  const pct = (x) => `${Math.round(x * 100)}%`;
+  function reasons(data, st, build, id, gain) {
+    const s = (data.catalog[id] || {}).stats || {}, out = [];
+    const top = st.enemies.slice().sort((a, b) => b.share - a.share)[0];
+    if (s.armor && st.mix[0] >= 0.45) out.push(`${pct(st.mix[0])} of their damage is physical`);
+    if (s.mr && st.mix[1] >= 0.4) out.push(`${pct(st.mix[1])} of their damage is magic`);
+    if ((id === ID.void || id === ID.crypt || id === ID.blood || id === ID.abyssal) && st.enemyMr >= 50) out.push(`they average ${Math.round(st.enemyMr)} magic resist`);
+    if ((id === ID.shadow || id === ID.sorc) && st.enemyMr < 50) out.push(`they average only ${Math.round(st.enemyMr)} magic resist, so flat penetration bites`);
+    if (id === ID.liandry) out.push(`burns max health, and they average ${Math.round(st.enemyHp)}`);
+    if (id === ID.rabadon) out.push(`multiplies the ${Math.round(buildStats(data, st, build).ap)} ability power you'd already have`);
+    if (id === ID.zhonya && st.burst >= 0.15) out.push("stasis answers their assassin burst");
+    else if (id === ID.zhonya) out.push("stasis lets you go in first and still live");
+    if (id === ID.banshee) out.push("spell shield blocks the pick that starts their fight");
+    if (id === ID.morello && st.healing >= data.healing.consider) {
+      out.push(`cuts healing from ${st.enemies.filter((e) => e.healScore >= 0.25).sort((a, b) => b.healScore - a.healScore).slice(0, 2).map((e) => e.champion).join(" and ") || "their team"}`);
+    }
+    if (id === ID.visage) out.push("boosts your passive, Riftmaker and Conqueror healing");
+    if (id === ID.rift) out.push("damage, health and healing in one slot");
+    if (id === ID.rylai) out.push("the slow makes Q edges and W centres land");
+    if (id === ID.cosmic) out.push("haste and speed for more Q passes");
+    if (id === ID.kaenic && st.mix[1] >= 0.35) out.push("magic shield on top of the resist");
+    if (id === ID.frozen && st.autos >= 0.2) out.push("slows their attackers' attack speed");
+    if (id === ID.randuin && st.marksmen >= 0.2) out.push("blunts critical strikes");
+    if (id === ID.steel && st.autos >= 0.2) out.push("cuts basic-attack damage");
+    if (id === ID.mercs) out.push(`tenacity against ${st.enemies.slice().sort((a, b) => b.prof.cc - a.prof.cc)[0].champion} and the rest of their crowd control`);
+    if (id === ID.greaves) out.push("omnivamp, which grows with takedowns");
+    if (top.fed >= 1.15 && ((s.armor && top.mix[0] > 0.5) || (s.mr && top.mix[1] > 0.5))) out.push(`${top.champion} is the fed threat`);
+    if (!out.length) out.push(gain.off >= gain.def ? "the most damage per gold left" : "the most survivability per gold left");
+    return out.slice(0, 3);
+  }
+
+  // ---------- ranking and planning ----------
+  const blocked = (build, id) => build.includes(id)
+    || EXCLUSIVE.some((group) => group.includes(id) && group.some((g) => build.includes(g)));
+
+  function rank(data, st, build, kind) {
+    const before = evaluate(data, st, build), out = [];
+    for (const key of Object.keys(data.catalog)) {
+      const id = Number(key), item = data.catalog[key];
+      if (item.pick !== kind || blocked(build, id)) continue;
+      const after = evaluate(data, st, build.concat(id));
+      const off = Math.log(after.offence / before.offence), def = Math.log(after.survive / before.survive);
+      const util = utilityOf(data, st, build, id) - (off < 0.08 && kind === "item" ? JUDGEMENT.carryNeedsDamage * Math.max(0, st.mine) : 0);
+      const value = st.w * off + (1 - st.w) * def + util;
+      const ref = kind === "boots" ? 1100 : 3000;
+      out.push({ id, name: item.name, cost: item.cost, off, def, util, value, score: value / Math.pow(item.cost / ref, st.costPower) });
+    }
+    out.sort((a, b) => b.score - a.score);
+    for (const r of out) { r.rel = r.score / out[0].score; r.reasons = reasons(data, st, build, r.id, r); }
+    return out;
+  }
+
+  const ownedLegendaries = (data, st) => st.me.items.filter((i) => {
+    const c = data.catalog[i];
+    return c ? c.pick === "item" : (data.finished || []).includes(i);
+  });
+  const ownedBoots = (data, st) => {
+    const i = st.me.items.find((x) => UPGRADED_BOOTS[x] || (data.catalog[x] || {}).pick === "boots");
+    return i ? UPGRADED_BOOTS[i] || i : null;
+  };
+
+  // Gold still needed for an item, given components in the bag. Each owned component is used once.
+  function remainingCost(data, id, bag) {
+    const left = bag.slice();
+    const need = (node) => {
+      const i = left.indexOf(node.id);
+      if (i >= 0) { left.splice(i, 1); return 0; }
+      const recipe = node.from || [];
+      const combine = data.catalog[node.id].cost - sum(recipe.map((c) => data.catalog[c.id].cost));
+      return combine + sum(recipe.map(need));
+    };
+    return need({ id, from: data.catalog[id].from });
+  }
+
+  // The dearest missing piece of `id` the cash covers.
+  function nextPiece(data, id, bag, cash) {
+    if (remainingCost(data, id, bag) <= cash) return { id, name: data.catalog[id].name, cost: remainingCost(data, id, bag), finishes: true };
+    const left = bag.slice(), options = [];
+    const walk = (node) => {
+      for (const c of node.from || []) {
+        const i = left.indexOf(c.id);
+        if (i >= 0) { left.splice(i, 1); continue; }
+        options.push(c);
+        walk(c);
+      }
+    };
+    walk({ id, from: data.catalog[id].from });
+    return options.map((c) => ({ id: c.id, name: data.catalog[c.id].name, cost: componentCost(data, c, bag) }))
+      .filter((c) => c.cost <= cash).sort((a, b) => b.cost - a.cost)[0] || null;
+  }
+  function componentCost(data, node, bag) {
+    const left = bag.slice();
+    const need = (n) => data.catalog[n.id].cost - sum((n.from || []).map((c) => {
+      const i = left.indexOf(c.id);
+      if (i >= 0) { left.splice(i, 1); return data.catalog[c.id].cost; }
+      return data.catalog[c.id].cost - need(c);
+    }));
+    return need(node);
+  }
+
+  // Full plan: what's owned, boots, and the best item for each slot still open (each pick assumes the ones before it).
+  // opening: item ids to take first if they aren't owned yet (the player's fixed start).
+  function plan(data, st, opening) {
+    const owned = ownedLegendaries(data, st), boots = ownedBoots(data, st);
+    let build = owned.concat(boots || []);
+    const bootsRanked = rank(data, st, build.filter((i) => i !== boots), "boots");
+    const withBoots = boots ? build : build.concat(bootsRanked[0].id);
+    build = withBoots.slice();
+    const path = [], fixed = (opening || []).filter((i) => !owned.includes(i) && data.catalog[i]);
+    for (let slot = owned.length + 1; slot <= 5; slot++) {
+      const ranked = rank(data, st, build, "item");
+      if (!ranked.length) break;
+      const forced = owned.length < (opening || []).length && fixed.length ? ranked.find((r) => r.id === fixed[0]) : null;
+      const pick = forced || ranked[0];
+      if (forced) fixed.shift();
+      path.push({ slot, pick, fixed: !!forced, ranked, options: ranked.filter((r) => r.id !== pick.id && r.rel >= JUDGEMENT.closeCall).slice(0, 3) });
+      build.push(pick.id);
+    }
+    const next = path[0] ? nextPiece(data, path[0].pick.id, st.me.items, st.me.cash) : null;
+    return { owned, boots, bootsRanked, path, next };
+  }
+
+  // The third slot over the whole game, as if the first two were the opening: one pick per stretch of minutes.
+  function slotTimeline(data, game, whatIf, opening, from) {
+    const out = [];
+    for (let m = from; m < game.times.length; m++) {
+      const st = situation(data, game, m, whatIf), boots = ownedBoots(data, st);
+      const top = rank(data, st, opening.concat(boots || rank(data, st, opening, "boots")[0].id), "item");
+      const last = out[out.length - 1], held = last && top.find((r) => r.id === last.pick.id);
+      if (held && held.rel >= 1 - JUDGEMENT.switchMargin) last.to = m;
+      else out.push({ from: m, to: m, pick: top[0], mix: st.mix, enemyMr: st.enemyMr, mine: st.mine, team: st.team });
+    }
+    return out;
+  }
+
+  return { ID, JUDGEMENT, UPGRADED_BOOTS, situation, evaluate, rank, plan, slotTimeline, remainingCost, nextPiece, ownedLegendaries, ownedBoots };
+})();
+if (typeof module !== "undefined") module.exports = ItemEngine;

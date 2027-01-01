@@ -956,6 +956,7 @@ async function init() {
     setStatus(status, `Couldn't load game data: ${e.message}`, { error: true });
   }
   csInit();
+  ipInit();
   showTab(saved.get("tab", "games"));
 }
 

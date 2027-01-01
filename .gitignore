@@ -21,3 +21,6 @@ data/
 
 # Champion Stats offline export (your game data; the repo is public)
 champion_stats.html
+
+# Item Path offline export
+item_path.html
