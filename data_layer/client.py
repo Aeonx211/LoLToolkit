@@ -119,3 +119,14 @@ class RiotClient:
             return self._get(self._platform, path, {"count": top}, priority) or []
         path = f"/lol/champion-mastery/v4/champion-masteries/by-puuid/{puuid}"
         return self._get(self._platform, path, priority=priority) or []
+
+    def champion_mastery(self, puuid, champion_id, priority=BULK):
+        """One champion's mastery (points, lastPlayTime), or None if the player has never played it."""
+        path = f"/lol/champion-mastery/v4/champion-masteries/by-puuid/{puuid}/by-champion/{champion_id}"
+        return self._get(self._platform, path, priority=priority)
+
+    def ladder_page(self, tier, division="I", page=1, queue="RANKED_SOLO_5x5", priority=BULK):
+        """Up to 205 ranked players (puuid, tier, rank, LP). Works for every tier; Master and above are all division I.
+        An empty page ends the division."""
+        return self._get(self._platform, f"/lol/league-exp/v4/entries/{queue}/{tier}/{division}", {"page": page},
+                         priority) or []

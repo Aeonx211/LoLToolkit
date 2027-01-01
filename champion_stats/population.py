@@ -1,0 +1,207 @@
+"""Collect ranked solo games of Emerald+ players on one champion, to compare your own games against:
+
+    python -m champion_stats.population Lillia --since 2026-11-18 --hours 2
+
+One thread walks the ladder looking for players who play the champion, the other downloads their games; Riot limits the
+two hosts separately, so neither slows the other. Safe to stop and rerun: it carries on where it left off.
+
+Everything stays in data/population.db, which is gitignored. It holds other people's games, so don't commit it."""
+
+import argparse
+import hashlib
+import itertools
+import secrets
+import sqlite3
+import threading
+import time
+from datetime import datetime, timezone
+
+from data_layer import DataDragon, DataLayer, RiotApiError, RiotClient, Store, load_settings
+
+from .rows import is_remake
+
+DIVISIONS = ("I", "II", "III", "IV")
+TIERS = ("CHALLENGER", "GRANDMASTER", "MASTER", "DIAMOND", "EMERALD")
+APEX = TIERS[:3]
+SOLO = 420
+GAMES_PER_PLAYER = 15  # so a few heavy players can't dominate
+GIVE_UP_AFTER = 12     # matches checked with none on the champion
+MIN_POINTS = 20_000    # below this, almost every match checked is some other champion
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS ladder_pages (tier TEXT, division TEXT, page INTEGER, size INTEGER, PRIMARY KEY (tier, division, page));
+CREATE TABLE IF NOT EXISTS ladder_players (
+    puuid TEXT PRIMARY KEY, champion TEXT NOT NULL, tier TEXT NOT NULL, points INTEGER, last_play INTEGER,
+    crawled INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS focus_games (match_id TEXT PRIMARY KEY, puuid TEXT NOT NULL, tier TEXT NOT NULL, patch TEXT);
+"""
+
+
+class Population:
+    def __init__(self, path):
+        self.db = sqlite3.connect(str(path), check_same_thread=False, timeout=60)
+        self.db.executescript(SCHEMA)
+        self.lock = threading.RLock()
+
+    def run(self, sql, args=()):
+        with self.lock, self.db:
+            return self.db.execute(sql, args).fetchall()
+
+    def known(self, puuid):
+        return bool(self.run("SELECT 1 FROM ladder_players WHERE puuid=?", (puuid,)))
+
+    def add_player(self, puuid, champion, tier, points, last_play):
+        self.run("INSERT OR REPLACE INTO ladder_players VALUES (?, ?, ?, ?, ?, 0)", (puuid, champion, tier, points, last_play))
+
+    def next_candidate(self, champion, since_ms):
+        """The uncrawled player with the most mastery in the tier with the fewest games so far, so every rank fills up."""
+        rows = self.run(
+            "SELECT puuid, tier FROM ladder_players p WHERE champion=? AND crawled=0 AND points>=? AND last_play>=? "
+            "ORDER BY (SELECT COUNT(*) FROM focus_games g WHERE g.tier = p.tier), points DESC LIMIT 1",
+            (champion, MIN_POINTS, since_ms))
+        return rows[0] if rows else None
+
+    def finish_player(self, puuid):
+        self.run("UPDATE ladder_players SET crawled=1 WHERE puuid=?", (puuid,))
+
+    def add_game(self, match_id, puuid, tier, patch):
+        self.run("INSERT OR IGNORE INTO focus_games VALUES (?, ?, ?, ?)", (match_id, puuid, tier, patch))
+
+    def counts(self):
+        checked, found = self.run("SELECT COUNT(*), COALESCE(SUM(points>=?), 0) FROM ladder_players", (MIN_POINTS,))[0]
+        return checked, found, dict(self.run("SELECT tier, COUNT(*) FROM focus_games GROUP BY tier"))
+
+
+def ladder(client, pop, stop):
+    """(puuid, tier) from every tier in turn: a page of each, then the next page, skipping pages already finished."""
+    ladders = [(t, d) for t in TIERS for d in (("I",) if t in APEX else DIVISIONS)]
+    for page in itertools.count(1):
+        alive = []
+        for tier, division in ladders:
+            if stop():
+                return
+            done = pop.run("SELECT size FROM ladder_pages WHERE tier=? AND division=? AND page=?", (tier, division, page))
+            if done:
+                if done[0][0]:
+                    alive.append((tier, division))
+                continue
+            players = client.ladder_page(tier, division, page)
+            for p in players:
+                yield p["puuid"], tier
+            pop.run("INSERT OR REPLACE INTO ladder_pages VALUES (?, ?, ?, ?)", (tier, division, page, len(players)))
+            if players:
+                alive.append((tier, division))
+        ladders = alive
+        if not ladders:
+            return
+
+
+def discover(client, pop, champion, champion_id, stop):
+    for puuid, tier in ladder(client, pop, stop):
+        if stop():
+            return
+        if pop.known(puuid):
+            continue
+        m = client.champion_mastery(puuid, champion_id) or {}
+        pop.add_player(puuid, champion, tier, m.get("championPoints", 0), m.get("lastPlayTime", 0))
+
+
+def fetch(layer, match_id, puuid, champion):
+    """(match, timeline or None) if the player jungled the champion in it, else (None, None). One request at most."""
+    wanted = lambda pick: bool(pick) and pick[0].lower() == champion.lower() and pick[1] == "JUNGLE"
+    pick = layer.store.get_pick_info(match_id, puuid)
+    if pick and not wanted(pick):
+        return None, None
+    cached = layer.store.get_match(match_id)
+    if cached:
+        return cached
+    match = layer.client.match(match_id)
+    if match is None:
+        return None, None
+    layer.store.save_picks(match)
+    return (match, None) if wanted(layer.store.get_pick_info(match_id, puuid)) else (None, None)
+
+
+def crawl_player(layer, pop, champion, puuid, tier, since_s, stop):
+    """Store up to GAMES_PER_PLAYER of the player's solo jungle games on the champion. False if stopped partway."""
+    kept = 0
+    for checked, match_id in enumerate(layer.client.match_ids(puuid, count=100, queue=SOLO, start_time=since_s)):
+        if stop():
+            return False
+        if kept >= GAMES_PER_PLAYER or (checked >= GIVE_UP_AFTER and not kept):
+            break
+        match, timeline = fetch(layer, match_id, puuid, champion)
+        if match and not is_remake(match):
+            if timeline is None:
+                timeline = layer.client.timeline(match_id)
+                if timeline is None:
+                    continue
+                layer.store.save_match(match, timeline)
+            pop.add_game(match_id, puuid, tier, ".".join(match["info"].get("gameVersion", "").split(".")[:2]))
+            kept += 1
+    return True
+
+
+def crawl(layer, pop, champion, since, stop, discovering, sleep=time.sleep):
+    while not stop():
+        candidate = pop.next_candidate(champion, since * 1000)
+        if candidate is None:
+            if not discovering():
+                return
+            sleep(2)
+            continue
+        if crawl_player(layer, pop, champion, *candidate, since, stop):
+            pop.finish_player(candidate[0])
+
+
+def player_key(puuid, salt):
+    """A stable stand-in for a player that can't be turned back into their account."""
+    return hashlib.sha256((salt + puuid).encode()).hexdigest()[:10]
+
+
+def load_salt(data_dir):
+    path = data_dir / "population_salt"
+    if not path.exists():
+        path.write_text(secrets.token_hex(16), encoding="utf-8")
+    return path.read_text(encoding="utf-8")
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(prog="champion_stats.population", description=__doc__.split("\n\n")[0])
+    parser.add_argument("champion")
+    parser.add_argument("--since", required=True, help="first day to count, e.g. the previous patch's start (YYYY-MM-DD)")
+    parser.add_argument("--hours", type=float, default=2)
+    args = parser.parse_args(argv)
+    settings = load_settings()
+    champions = DataDragon(settings.cache_dir).champions()
+    champion = next(c for c in champions.values() if c["id"].lower() == args.champion.lower())
+    since = int(datetime.strptime(args.since, "%Y-%m-%d").replace(tzinfo=timezone.utc).timestamp())
+    path = settings.db_path.with_name("population.db")
+    layer, pop = DataLayer(RiotClient.from_settings(settings), Store(path)), Population(path)
+    end, failed = time.monotonic() + args.hours * 3600, threading.Event()
+    stop = lambda: failed.is_set() or time.monotonic() >= end
+
+    def guard(work):
+        try:
+            work()
+        except RiotApiError as e:  # an expired key or an outage: stop both threads, keep what's stored
+            print(f"Stopped: {e}", flush=True)
+            failed.set()
+
+    finder = threading.Thread(target=guard, args=(lambda: discover(layer.client, pop, champion["id"], champion["key"], stop),))
+    getter = threading.Thread(target=guard, args=(lambda: crawl(layer, pop, champion["id"], since, stop, finder.is_alive),))
+    finder.start()
+    getter.start()
+
+    def report():
+        checked, found, games = pop.counts()
+        print(f"{datetime.now():%H:%M} checked {checked} players, {found} play {champion['name']}, {sum(games.values())} games "
+              f"{games}", flush=True)
+    while getter.is_alive():
+        getter.join(60)
+        report()
+
+
+if __name__ == "__main__":
+    main()
