@@ -228,6 +228,7 @@ function showTab(name) {
   $$(".tab").forEach((t) => t.classList.toggle("active", t.id === `tab-${name}`));
   saved.set("tab", name);
   if (name === "tuning") loadTuning();
+  if (name === "replays") loadReplays();
 }
 
 // ---------- charts -----------------------------------------------------------------------------------------
@@ -932,6 +933,64 @@ async function resetTuning() {
   setStatus($("#tuning-status"), "All values reset to defaults.");
 }
 
+// ---------- Replays ------------------------------------------------------------------------------------------
+async function loadReplays() {
+  const status = $("#replays-status");
+  setStatus(status, "Loading...", { busy: true });
+  try {
+    const rows = await api("/api/replays");
+    renderReplays(rows);
+    setStatus(status, rows.length ? "" : "No replays downloaded yet. Run python -m replay_probe to download some.");
+  } catch (e) {
+    setStatus(status, e.message, { error: true });
+  }
+}
+
+async function scanReplays() {
+  const status = $("#replays-status");
+  try {
+    const res = await runJob("scan_replays", {}, { statusEl: status, interval: 300 });
+    setStatus(status, `Found ${res.imported} new of ${res.total_files} file(s) on disk.`);
+    loadReplays();
+  } catch (e) {
+    setStatus(status, e.message, { error: true });
+  }
+}
+
+function renderReplays(rows) {
+  const out = $("#replays-out");
+  if (!rows.length) return out.replaceChildren();
+  const tr = (r) => {
+    const status = h("span", { class: "muted" });
+    const play = h("button", { class: "small" }, "Play");
+    play.onclick = () => withButton(play, async () => {
+      setStatus(status, "Launching...", { busy: true });
+      try {
+        await api("/api/replays/watch", { match_id: r.match_id });
+        setStatus(status, "Launched.");
+      } catch (e) {
+        setStatus(status, e.message, { error: true });
+      }
+    });
+    const kda = r.kills == null ? "n/a" : `${r.kills}/${r.deaths}/${r.assists}`;
+    return h("tr", null,
+      h("td", null, r.match_id),
+      h("td", { class: "muted" }, r.platform),
+      h("td", { class: "muted" }, r.riot_id),
+      h("td", null, r.champion ? champName(r.champion) : null),
+      h("td", { class: r.win == null ? "muted" : r.win ? "win-text" : "loss-text" },
+        r.win == null ? "n/a" : r.win ? "Win" : "Loss"),
+      h("td", { class: "num" }, kda),
+      h("td", { class: "muted" }, new Date(r.downloaded_at * 1000).toLocaleString()),
+      h("td", null, play, " ", status));
+  };
+  out.replaceChildren(h("div", { class: "table-wrap" }, h("table", null,
+    h("thead", null, h("tr", null,
+      h("th", null, "Match"), h("th", null, "Platform"), h("th", null, "Downloaded from"), h("th", null, "Champion"),
+      h("th", null, "Result"), h("th", { class: "num" }, "KDA"), h("th", null, "Downloaded"), h("th", null, ""))),
+    h("tbody", null, rows.map(tr)))));
+}
+
 // ---------- init --------------------------------------------------------------------------------------------
 async function init() {
   $$("#tabs button").forEach((b) => b.addEventListener("click", () => showTab(b.dataset.tab)));
@@ -955,6 +1014,8 @@ async function init() {
   $("#match-dialog").addEventListener("click", (e) => { if (e.target.id === "match-dialog") e.target.close(); });
   $("#tuning-save").addEventListener("click", saveTuning);
   $("#tuning-reset").addEventListener("click", resetTuning);
+  $("#replays-refresh").addEventListener("click", loadReplays);
+  $("#replays-scan").addEventListener("click", (e) => withButton(e.currentTarget, scanReplays));
 
   const status = $("#sim-status");
   setStatus(status, "Loading champion and item data...", { busy: true });

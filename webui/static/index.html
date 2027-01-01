@@ -17,6 +17,7 @@
     <button data-tab="champstats">Champion Stats</button>
     <button data-tab="itempath">Item Path</button>
     <button data-tab="tuning">Tuning</button>
+    <button data-tab="replays">Replays</button>
   </nav>
 </header>
 
@@ -105,6 +106,16 @@
       <button id="tuning-reset">Reset all to defaults</button>
       <button id="tuning-save" class="primary">Save changes</button>
     </div>
+  </section>
+
+  <section id="tab-replays" class="tab">
+    <p class="hint">Replays downloaded with <code>python -m replay_probe</code>. Click Play to launch one in the League client (it must be open; cross-region playback is fine, but downloading a new one requires being logged into that match's region).</p>
+    <div class="toolbar">
+      <button id="replays-refresh">Refresh</button>
+      <button id="replays-scan">Scan for local files</button>
+    </div>
+    <div id="replays-status" class="status"></div>
+    <div id="replays-out"></div>
   </section>
 </main>
 

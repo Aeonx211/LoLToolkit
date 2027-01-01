@@ -74,6 +74,19 @@ CREATE TABLE IF NOT EXISTS player_rollup (
     per_champion TEXT NOT NULL,
     updated_at REAL NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS downloaded_replays (
+    match_id TEXT PRIMARY KEY,
+    platform TEXT NOT NULL,
+    riot_id TEXT,
+    champion_name TEXT,
+    win INTEGER,
+    kills INTEGER,
+    deaths INTEGER,
+    assists INTEGER,
+    file_path TEXT,
+    downloaded_at REAL NOT NULL
+);
 """
 
 ACCOUNT_TTL_S = 7 * 24 * 3600
@@ -87,6 +100,18 @@ class Store:
         self._db.executescript(SCHEMA)
         if "position" not in {r[1] for r in self._db.execute("PRAGMA table_info(picks)")}:
             self._db.execute("ALTER TABLE picks ADD COLUMN position TEXT")  # picks saved before roles were tracked
+        dr_cols = {r[1]: r for r in self._db.execute("PRAGMA table_info(downloaded_replays)")}
+        if dr_cols.get("riot_id") and dr_cols["riot_id"][3]:  # riot_id used to be NOT NULL; unidentified files need it nullable
+            self._db.executescript("ALTER TABLE downloaded_replays RENAME TO downloaded_replays_old;")
+            self._db.executescript(SCHEMA)
+            self._db.execute(
+                "INSERT INTO downloaded_replays (match_id, platform, riot_id, win, kills, deaths, assists, "
+                "file_path, downloaded_at) SELECT * FROM downloaded_replays_old"
+            )
+            self._db.execute("DROP TABLE downloaded_replays_old")
+            dr_cols = {r[1]: r for r in self._db.execute("PRAGMA table_info(downloaded_replays)")}
+        if "champion_name" not in dr_cols:  # added after downloaded_replays already existed for some installs
+            self._db.execute("ALTER TABLE downloaded_replays ADD COLUMN champion_name TEXT")
         self._lock = threading.RLock()
 
     def close(self):
@@ -184,13 +209,20 @@ class Store:
         with self._lock:
             return [row[0] for row in self._db.execute(sql, args).fetchall()]
 
-    def prior_impact(self, puuid, before_ms, limit=10):
-        """(average impact ratio, games) over the player's stored, analyzed games before a timestamp."""
+    def prior_impact(self, puuid, before_ms, limit=10, queue=None):
+        """(average impact ratio, games) over the player's stored, analyzed games before a timestamp.
+        Pass the match's queue_id to restrict the baseline to that queue type (recommended: impact norms
+        differ wildly between e.g. ARAM and ranked solo)."""
+        sql = ("SELECT i.impact_ratio FROM player_match_impact i JOIN matches m ON m.match_id = i.match_id "
+               "WHERE i.puuid = ? AND m.game_start < ? AND i.impact_ratio IS NOT NULL")
+        args = [puuid, before_ms]
+        if queue is not None:
+            sql += " AND m.queue_id = ?"
+            args.append(queue)
+        sql += " ORDER BY m.game_start DESC LIMIT ?"
+        args.append(limit)
         with self._lock:
-            rows = self._db.execute(
-                "SELECT i.impact_ratio FROM player_match_impact i JOIN matches m ON m.match_id = i.match_id "
-                "WHERE i.puuid = ? AND m.game_start < ? AND i.impact_ratio IS NOT NULL "
-                "ORDER BY m.game_start DESC LIMIT ?", (puuid, before_ms, limit)).fetchall()
+            rows = self._db.execute(sql, args).fetchall()
         return (sum(r[0] for r in rows) / len(rows), len(rows)) if rows else (None, 0)
 
     def recent_matches(self, limit=200):
@@ -245,6 +277,38 @@ class Store:
             "INSERT OR REPLACE INTO player_rollup VALUES (?, ?, ?, ?, ?, ?)",
             (puuid, games + sign, wins + sign * win, carried_wins + sign * carried_win, json.dumps(per), time.time()),
         )
+
+    def account_name_by_puuid(self, puuid):
+        # "Name#TAG" for a puuid already looked up via Game Analysis, Live Advisor or replay_probe; None otherwise.
+        with self._lock:
+            row = self._db.execute("SELECT game_name, tag_line FROM accounts WHERE puuid=?", (puuid,)).fetchone()
+        return f"{row[0]}#{row[1]}" if row else None
+
+    def save_downloaded_replay(self, match_id, platform, riot_id, champion_name, win, kills, deaths, assists, file_path):
+        # Named columns, not positional VALUES: champion_name was added later via ALTER TABLE, which appends new
+        # columns at the end of the physical row regardless of where SCHEMA lists them -- a bare VALUES(...) would
+        # silently write into the wrong column on any database that went through that migration.
+        with self._lock, self._db:
+            self._db.execute(
+                "INSERT OR REPLACE INTO downloaded_replays "
+                "(match_id, platform, riot_id, champion_name, win, kills, deaths, assists, file_path, downloaded_at) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (match_id, platform, riot_id, champion_name, None if win is None else int(win), kills, deaths,
+                 assists, file_path, time.time()),
+            )
+
+    def list_downloaded_replays(self, limit=200):
+        with self._lock:
+            rows = self._db.execute(
+                "SELECT match_id, platform, riot_id, champion_name, win, kills, deaths, assists, file_path, "
+                "downloaded_at FROM downloaded_replays ORDER BY downloaded_at DESC LIMIT ?", (limit,)
+            ).fetchall()
+        return [
+            {"match_id": r[0], "platform": r[1], "riot_id": r[2], "champion": r[3],
+             "win": None if r[4] is None else bool(r[4]), "kills": r[5], "deaths": r[6], "assists": r[7],
+             "file_path": r[8], "downloaded_at": r[9]}
+            for r in rows
+        ]
 
     def get_rollup(self, puuid):
         with self._lock:

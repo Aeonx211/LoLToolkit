@@ -29,6 +29,37 @@ Three League of Legends tools on one shared Riot API layer. See [Spec.md](Spec.m
 
 Everything the server fetches is cached in `data/toolkit.db` (server-side, permanent) and, for whatever you last looked at per tab, in your browser's local storage (instant reload, no re-fetch). See [Web UI](#web-ui) below for what each tab does, and [CLI usage](#cli-usage) if you'd rather run the tools from a terminal.
 
+## Replay probe (experimental)
+
+Downloads replays of any player's games (including other regions) by driving your local League client's LCU API — Riot has no public replay API, so this is the only route. Run it on the PC with the client open and logged in.
+
+### Downloading replays
+
+```
+python -m replay_probe "Reus#FIRST" --platform euw1 -n 5
+python -m replay_probe "Reus#FIRST" --list-only             # just list match IDs, no client needed
+python -m replay_probe "Reus#FIRST" --platform euw1 -n 1 --wait 180   # longer per-match timeout
+```
+
+`-n` is how many of the player's most recent matches to probe, `--wait` is how many seconds to wait per match for the download to finish (default 60).
+
+**Region matters for downloading, not for watching.** The client can only download a replay for a match on the **region it's currently logged into** — e.g. to download a EUW1 match, you need to be logged into a EUW account in the client at the time, regardless of whose match it is. If you try to download a match from a region your client isn't logged into, the request hangs forever at `state=checking` and never completes (it won't error out — just stalls). Downloaded files land in whatever folder the League client itself uses for replays (the script prints it as `Replay folder: ...`, normally `Documents\League of Legends\Replays`).
+
+### Watching a downloaded replay
+
+Double-clicking the `.rofl` file usually doesn't work (no file association is registered by default). Instead, launch it straight through the LCU API — the same request the client's own "Watch" button sends:
+
+```
+python -c "
+from replay_probe.__main__ import Lcu, find_lockfile
+lcu = Lcu(find_lockfile(None))
+status, body = lcu.request('POST', '/lol-replays/v1/rofls/<GAME_ID>/watch', {'componentType': 'replay-button'})
+print(status, body)
+"
+```
+
+Replace `<GAME_ID>` with the numeric part of the filename (e.g. for `EUW1-8002460779.rofl`, use `8002460779`). A `204` response means the client accepted it and is launching the replay viewer. Unlike downloading, **watching works regardless of which region your client is currently logged into** — once a replay is on disk it's a self-contained file, so you can download a batch while logged into one region and watch all of them later from any account. Replays only play on the patch they were recorded on.
+
 ## Setup
 
 Requires Python 3.11+. There are no third-party dependencies.
