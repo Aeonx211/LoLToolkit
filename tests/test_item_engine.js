@@ -31,10 +31,16 @@ const tests = {
     const low = scores(at(game(TEAMS.ad, { mr: 40 }))), high = scores(at(game(TEAMS.ad, { mr: 130 })));
     assert(high[ID.void] / high[ID.shadow] > low[ID.void] / low[ID.shadow]);
   },
-  "anti-heal only counts against healing"() {
-    const util = (team) => E.rank(data, at(game(team)), open, "item").find((r) => r.id === ID.morello).util;
-    assert.strictEqual(util(TEAMS.ad), 0);
-    assert(util(TEAMS.ap) > 0); // Soraka
+  "anti-heal waits for late or fed healers, and the Orb does it before the last slots"() {
+    const four = [...open, ID.zhonya, ID.rylai];
+    const util = (st, build) => E.rank(data, st, build, "item").find((r) => r.id === ID.morello).util;
+    const long = (team, whatIf) => at(game(team, { items: four }), whatIf);
+    const fedHealer = { enemies: Object.fromEntries(at(game(TEAMS.ap)).enemies.map((e) => [e.index, { state: 1 }])) };
+    const calm = long(TEAMS.ap, { enemies: Object.fromEntries(Object.keys(fedHealer.enemies).map((k) => [k, { state: 0 }])) }), fed = long(TEAMS.ap, fedHealer); // Soraka
+    assert(fed.wounds > calm.wounds);
+    assert(util(fed, four) > util(fed, open) && util(fed, open) === 0);
+    assert.strictEqual(util(long(TEAMS.ad, fedHealer), four), 0); // nobody heals
+    assert(E.orbCase(data, fed) && !E.orbCase(data, { ...fed, me: { ...fed.me, items: [...four, ID.orb] } }));
   },
   "standing moves the damage and survival weights"() {
     const g = game(TEAMS.ad), w = (whatIf) => at(g, whatIf).w;

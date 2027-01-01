@@ -12,6 +12,7 @@ from .states import match_states
 ACCOUNTS = ("NotTilted#Salt", "Aeoen#NA1")
 CHAMPION = "Lillia"
 RANKED = (420, 440)
+OBLIVION_ORB = 3916  # the page suggests it even in games where nobody bought one
 ALL_GAMES = 5000  # more than Riot keeps per player, so the backfill runs to the end of their history
 
 
@@ -21,7 +22,7 @@ def static_payload(dd: DataDragon, games):
     known = profiles.load()
     used = {p["champion"] for g in games for p in g["players"]}
     owned = {i for g in games for p in g["players"] for f in p["frames"] for i in f["items"]}
-    owned |= set(PETS)
+    owned |= {*PETS, OBLIVION_ORB}
     names = item_names(items)
     finished = [int(i) for i, d in items.items() if is_legendary(d)]
     catalog = build_catalog(items)

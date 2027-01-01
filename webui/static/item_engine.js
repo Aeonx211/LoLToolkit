@@ -19,7 +19,7 @@ const ItemEngine = (() => {
 
   // Ids used by name below.
   const ID = { liandry: 6653, rift: 4633, rylai: 3116, cosmic: 4629, zhonya: 3157, banshee: 3102, rabadon: 3089,
-    void: 3135, crypt: 3137, blood: 8010, abyssal: 8020, blackfire: 2503, morello: 3165, shadow: 4645, despair: 2502,
+    void: 3135, crypt: 3137, blood: 8010, abyssal: 8020, blackfire: 2503, morello: 3165, orb: 3916, shadow: 4645, despair: 2502,
     visage: 3065, fon: 4401, kaenic: 2504, jaksho: 6665, frozen: 3110, randuin: 3143,
     greaves: 3008, swift: 3009, sorc: 3020, steel: 3047, mercs: 3111, lucid: 3158 };
   const UPGRADED_BOOTS = { 3168: 3008, 3170: 3009, 3175: 3020, 3174: 3047, 3173: 3111, 3171: 3158 };
@@ -40,14 +40,17 @@ const ItemEngine = (() => {
     stasis: 0.1, stasisVsBurst: 0.3, spellShield: 0.05, spellShieldVsMagic: 0.1,
     slow: 0.06, cosmicSpeed: 0.05, cryptHeal: 0.025, swiftSpeed: 0.03, bootsHaste: 0.01,
     tenacityPerCc: 0.008,     // per point of enemy crowd control a minute
-    woundsConsider: 0.02, woundsHigh: 0.08,
+    // Healing matters late, or once a healer is fed: against heavy healing, Emerald+ Lillias bought an Oblivion Orb in 16 of
+    // 48 games with a fed healer and 1 of 32 without. The Orb cuts as much as Morellonomicon, so only from woundsSlot on,
+    // when item slots run short, does the full item get credit for it.
+    wounds: 0.08, woundsFrom: 20, woundsFull: 35, woundsSlot: 5, orbFrom: 0.5,
     clear: 0.06, clearUntil: 20, // burn items speed up camps; fades out by this minute
     usualGold: 1.05, goldSpread: 0.18, // a normal Lillia's gold against the average carry's, and how far is fully ahead
     mineEdge: 0.25, teamEdge: 0.1, fullLead: 5000, // where "ahead" starts: 9.5% more gold than the average carry; a 500 team lead
     fedMargin: 0.15, fedGold: 500, // an enemy is fed with this much more gold than our player in the same role
-    // Fitted on 827 purchases by 81 Emerald+ players, each predicted from the others: picks alone named the item 70.9% of
-    // the time, the fight alone 35.7%, both 70.4% with slightly better-calibrated chances.
-    pickFit: 2, pickSmooth: 5, fightFit: 12, bootFit: 2,
+    // Fitted on 979 purchases by 101 Emerald+ players, each predicted from the others: the fight alone named the item 42% of
+    // the time, both together 72%, nearly all of that from the picks.
+    pickFit: 2, pickSmooth: 5, fightFit: 16, bootFit: 2,
     closeCall: 0.9,           // alternatives within 90% of the best count as a close call
   };
 
@@ -121,6 +124,10 @@ const ItemEngine = (() => {
     const tagShare = (tag) => sum(enemies.filter((e) => e.prof.tags.includes(tag)).map((e) => e.share));
     const marksmen = tagShare("Marksman");
     const healing = sum(enemies.map((e) => e.healScore));
+    // 0 to 1: how much their healing matters by now.
+    const late = clamp((at - JUDGEMENT.woundsFrom) / (JUDGEMENT.woundsFull - JUDGEMENT.woundsFrom), 0, 1);
+    const wounds = healing < data.healing.consider ? 0
+      : clamp(sum(enemies.map((e) => e.healScore * (e.state > 0 ? 1 : late))) / data.healing.high, 0, 1);
 
     // Standing: my gold against everyone who isn't a support, and the team gold difference.
     const carries = all.filter((p) => p.role !== "UTILITY" && !p.me);
@@ -150,7 +157,7 @@ const ItemEngine = (() => {
     } else if (myState < 0) shift(J.behindTogether * -mine, "You're behind: cheap items that work now beat expensive scaling.");
     if (mine < 0) costPower += J.costPowerBehind * -mine;
 
-    return { minute: at, me, allies, enemies, mix, lead, mine, team, myState, teamState, ratio, carryGold, frontline, healing, marksmen,
+    return { minute: at, me, allies, enemies, mix, lead, mine, team, myState, teamState, ratio, carryGold, frontline, healing, wounds, marksmen,
       burst: tagShare("Assassin"), autos: clamp(marksmen + 0.4 * tagShare("Fighter") * (mix[0] > 0.4 ? 1 : 0.5), 0, 1),
       cc: sum(enemies.map((e) => e.prof.cc)), enemyHp: sum(enemies.map((e) => e.hp)) / 5, enemyMr: sum(enemies.map((e) => e.mr)) / 5,
       w: clamp(w, 0.3, 0.72), utility, costPower, why };
@@ -239,12 +246,17 @@ const ItemEngine = (() => {
     return { offence, survive, stats: b };
   }
 
+  const legendaries = (data, ids) => ids.filter((i) => {
+    const c = data.catalog[i];
+    return c ? c.pick === "item" : (data.finished || []).includes(i);
+  });
+  const healers = (st) => st.enemies.filter((e) => e.healScore >= 0.25).sort((a, b) => b.healScore - a.healScore)
+    .slice(0, 2).map((e) => e.champion).join(" and ") || "their team";
+
   function utilityOf(data, st, build, id) {
     const J = JUDGEMENT;
     let u = 0;
-    if (id === ID.morello && !build.includes(ID.morello)) {
-      u += st.healing >= data.healing.high ? J.woundsHigh : st.healing >= data.healing.consider ? J.woundsConsider : 0;
-    }
+    if (id === ID.morello && legendaries(data, build).length >= J.woundsSlot - 1) u += J.wounds * st.wounds;
     if (id === ID.liandry || id === ID.blackfire) u += J.clear * clamp(1 - st.minute / J.clearUntil, 0, 1);
     if (id === ID.crypt) u += J.cryptHeal;
     if (id === ID.rylai || id === ID.abyssal || id === ID.blood || id === ID.frozen) u += 0.015; // help the whole team
@@ -269,7 +281,7 @@ const ItemEngine = (() => {
     else if (id === ID.zhonya) out.push("stasis lets you go in first and still live");
     if (id === ID.banshee) out.push("spell shield blocks the pick that starts their fight");
     if (id === ID.morello && st.healing >= data.healing.consider) {
-      out.push(`cuts healing from ${st.enemies.filter((e) => e.healScore >= 0.25).sort((a, b) => b.healScore - a.healScore).slice(0, 2).map((e) => e.champion).join(" and ") || "their team"}`);
+      out.push(`cuts healing from ${healers(st)}`);
     }
     if (id === ID.visage) out.push("boosts your passive, Riftmaker and Conqueror healing");
     if (id === ID.rift) out.push("damage, health and healing in one slot");
@@ -307,10 +319,10 @@ const ItemEngine = (() => {
     return out;
   }
 
-  const ownedLegendaries = (data, st) => st.me.items.filter((i) => {
-    const c = data.catalog[i];
-    return c ? c.pick === "item" : (data.finished || []).includes(i);
-  });
+  const ownedLegendaries = (data, st) => legendaries(data, st.me.items);
+  // Oblivion Orb as a stopgap: their healing matters by now, she has an item, and nothing of hers cuts healing yet.
+  const orbCase = (data, st) => (st.wounds >= JUDGEMENT.orbFrom && ownedLegendaries(data, st).length > 0
+    && ![ID.orb, ID.morello].some((i) => st.me.items.includes(i)) ? healers(st) : null);
   const ownedBoots = (data, st) => {
     const i = st.me.items.find((x) => UPGRADED_BOOTS[x] || (data.catalog[x] || {}).pick === "boots");
     return i ? UPGRADED_BOOTS[i] || i : null;
@@ -374,6 +386,6 @@ const ItemEngine = (() => {
     return { buys: boots.length ? before + bare : seen, boots: chance };
   }
 
-  return { ID, JUDGEMENT, UPGRADED_BOOTS, situation, evaluate, rank, plan, nextChoice, addConfidence, ownedLegendaries, ownedBoots };
+  return { ID, JUDGEMENT, UPGRADED_BOOTS, situation, evaluate, rank, plan, nextChoice, addConfidence, orbCase, ownedLegendaries, ownedBoots };
 })();
 if (typeof module !== "undefined") module.exports = ItemEngine;

@@ -260,6 +260,8 @@ function ipNext(st) {
       pairWhen === "first" && `You finished ${ipName(pair.id)} first. `,
       real.id ? `You bought ${ipName(real.id)}${pairWhen === "same" ? ` and ${ipName(pair.id)} on about the same trip` : ""}${!realRow || (choice.fixed && realRow === all[0]) ? "" : realRow === all[0] ? ", the engine's pick at this minute" : `, which scores ${pct(realRow.rel)} of the best item at this minute`}.` : `You didn't finish a ${nth(choice.slot)} item this game.`),
     ipConfidence(choice, sure),
+    ItemEngine.orbCase(IP.data, st) && h("div", { class: "ip-case" }, ipItem(ItemEngine.ID.orb), h("p", { class: "ip-note" }, h("b", null, "Special case: "), ipLabel(ItemEngine.ID.orb),
+      ` (800g). ${ItemEngine.orbCase(IP.data, st)} can heal a lot by now. It cuts healing by 40%, the same as Morellonomicon. Only worth it if their healing is deciding fights.`)),
     h("div", { class: "ip-legend muted" }, h("i", { class: "off" }), "Damage ", h("i", { class: "def" }), "Survival ", h("i", { class: "util" }), "Utility"),
     sure.boots > 0.5 ? [bootList, itemList] : [itemList, bootList],
     h("p", { class: "muted ip-note" }, `The list order comes from a fight model, not from win rates. It is value for gold, so a shorter bar can rank higher if it's cheaper. Records show wins–losses with the item in this slot (boots: in any slot), and points above or below the win chance your gold lead gave when you bought it. Grey means under 8 games.`));

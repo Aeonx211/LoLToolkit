@@ -282,6 +282,8 @@ main:has(> #tab-itempath.active) { max-width: 1440px; }
 .ip-bar i { display: block; height: 100%; }
 .off { background: var(--physical); } .def { background: var(--blue); } .util { background: var(--win); }
 .phys { background: var(--physical); } .magic { background: var(--magic); } .true { background: var(--true); }
+.ip-case { display: flex; gap: 8px; align-items: flex-start; margin: 8px 0; padding: 8px; border: 1px solid var(--border); border-radius: 8px; }
+.ip-case p { margin: 0; }
 .ip-barname { font-size: 13px; font-weight: 600; margin-top: 8px; }
 .ip-confbar { display: flex; margin: 4px 0 8px; border-radius: 8px; overflow: hidden; }
 .ip-confbar > div { min-width: 30px; padding: 6px 2px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; background: var(--surface-2); border-left: 1px solid var(--border); }
