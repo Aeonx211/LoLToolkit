@@ -2,6 +2,7 @@
 had happened by each minute, so a recommendation never sees the future."""
 
 from champion_stats.rows import PETS, is_remake
+from live_advisor.build_predict import is_legendary
 
 # Items that turn into another item by themselves, with no purchase event.
 TRANSFORMS = {3003: 3040, 3004: 3042, 3119: 3121}
@@ -68,6 +69,11 @@ def pet_of(bag_by_minute):
     return pet, last + 1 if pet and last + 1 < len(held) else None
 
 
+def is_component(item):
+    """Something that builds into more; boots don't count, since they never go towards a full item."""
+    return bool(item and item.get("into") and not {"Boots", "Jungle"} & set(item.get("tags", [])) and not is_legendary(item))
+
+
 def match_states(match, timeline, puuid, items):
     """The match from `puuid`'s side, or None for a remake or a game they weren't in."""
     info = match["info"]
@@ -108,6 +114,9 @@ def match_states(match, timeline, puuid, items):
             })
         players.append({"champion": p["championName"], "role": p.get("teamPosition") or "",
                         "ally": p["teamId"] == me["teamId"], "me": p is me, "frames": rows})
+        if p is me:
+            for row in rows:
+                row["saved"] = row["cash"] + sum(items[str(i)]["gold"]["total"] for i in row["items"] if is_component(items.get(str(i))))
         if players[-1]["role"] == "JUNGLE":
             players[-1]["pet"], players[-1]["pet_grown"] = pet_of(bags.get(pid, []))
     return {

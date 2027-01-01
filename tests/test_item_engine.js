@@ -88,6 +88,17 @@ const tests = {
       assert(rel(12, ID.liandry, []) >= rel(4, ID.liandry, []));
     } finally { J.fightSeconds = was; }
   },
+  "after the first item boots come first, unless a full item is affordable"() {
+    const lead = (items, saved) => { const st = at(game(TEAMS.ad, { items })); st.me.saved = saved; const c = E.nextChoice(data, st, []); E.addConfidence(c, {}); const all = c.ranked.concat(c.boots); return c.boots.includes(all.reduce((a, r) => (r.fight > a.fight ? r : a))); };
+    assert.deepStrictEqual([lead([ID.liandry], 900), lead([ID.liandry], 3100), lead([], 900)], [true, false, false]);
+  },
+  "a fed enemy who really deals the damage becomes the carry to survive"() {
+    const g = game(TEAMS.ad), i = at(g).enemies[0].index, pin = { enemies: { [i]: { state: 1 } } }, quiet = at(g, pin);
+    for (const f of g.players[i].frames) f.dmg = [60000, 0, 0];
+    const loud = at(g, pin);
+    const share = (st) => st.enemies.find((e) => e.index === i).share;
+    assert(share(loud) > share(quiet) && loud.fedCarry && loud.fedCarry.index === i && loud.w < quiet.w + 1e-9);
+  },
   "confidence follows what good players buy, then the fight"() {
     const choice = (items) => E.nextChoice(data, at(game(TEAMS.ad, { items })), open), get = (c, id) => c.ranked.concat(c.boots).find((r) => r.id === id).conf;
     const adds = (c) => { for (const key of ["conf", "fight"]) assert(Math.abs(c.ranked.concat(c.boots).reduce((t, r) => t + r[key], 0) - 1) < 1e-9); };

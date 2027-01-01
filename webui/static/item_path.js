@@ -193,9 +193,9 @@ function ipPath(st, plan) {
   const owned = plan.owned.map((id, n) => h("li", { class: "owned" }, ipItem(id), h("div", null, ipLabel(id), h("div", { class: "muted" }, `Item ${n + 1}, owned`))));
   const bootId = plan.boots || plan.bootsRanked[0].id, bootRow = plan.bootsRanked.find((r) => r.id === bootId);
   const bestBoots = plan.bootsRanked[0];
-  // Boots aren't scored against items, so say where they go: after the first item, before the second.
-  const first = plan.path[0], bootsLater = !plan.boots && !plan.owned.length && first;
-  const when = !first ? "Boots" : bootsLater ? `Boots, finished after ${first.pick.name} (buy the basic 300g pair early)` : `Boots, before ${first.pick.name}`;
+  // Boots go after the first item and before the second, unless a full item is already affordable.
+  const first = plan.path[0], bootsLater = !plan.boots && first && (!plan.owned.length || (st.me.saved || 0) >= ItemEngine.JUDGEMENT.fullItem);
+  const when = !first ? "Boots" : bootsLater ? `Boots, finished after ${first.pick.name}${plan.owned.length ? ", which you can nearly or fully afford" : " (buy the basic 300g pair early)"}` : `Boots, before ${first.pick.name}`;
   const boots = h("li", { class: plan.boots ? "owned" : "" }, ipItem(bootId), h("div", null, ipLabel(bootId),
     h("div", { class: "muted" }, plan.boots
       ? (bestBoots.id === plan.boots ? "Boots, owned. Right pair for this game." : `Boots, owned. The engine prefers ${bestBoots.name}: ${bestBoots.reasons[0]}.`)
@@ -229,7 +229,9 @@ function ipConfidence(choice, sure) {
     h("div", { class: "ip-barname" }, "High-rank picks + fight math"), ipShareBar(all, "conf"),
     h("div", { class: "ip-barname" }, "Fight math only"), ipShareBar(all, "fight"),
     choice.boots.length > 0 && h("p", { class: "ip-note" }, h("b", null, `Boots next: ${pct(sure.boots)}. `),
-      `That's how often high-rank Lillias without finished boots buy them before item ${choice.slot}. The fight math rates boots low because it can't see what getting around the map faster is worth.`),
+      choice.slot === 1 ? "High-rank Lillias almost always finish an item first. The basic 300g pair can come before it."
+        : choice.rich ? `You have enough gold and parts here to finish a full item, and that usually comes first. High-rank Lillias in that spot finished boots first ${pct(sure.boots)} of the time.`
+          : `You can't finish a full item yet. High-rank Lillias who shopped with this little finished boots first ${pct(sure.boots)} of the time. The fight math can't see map speed, so it marks items down until boots are done.`),
     h("p", { class: "ip-note" }, a === b ? `Both favor ${a.name}.` : `They disagree: ${a.name} against ${b.name}.`),
     h("p", { class: "muted ip-note" }, `The top bar is how likely a high-rank Lillia is to finish each one next, from ${sure.buys} of their purchases at this point. Percentages in the list are from the top bar; the list's order is from the bottom one, with your usual opening first.`));
 }

@@ -92,6 +92,7 @@ class NumberTests(unittest.TestCase):
         self.assertEqual(boots_order(slots, 3047, bought), [("bare@1", 6653), ("boots@2", 3047)])
         self.assertEqual(boots_order(slots, None, bought), [("bare@1", 6653), ("bare@2", 4633)])
         self.assertEqual(boots_order(slots, 3020, bought), [])  # never saw them bought
+        self.assertEqual(boots_order(slots, None, bought, lambda t: 3000), [("bare@1", 6653), ("bare@2+", 4633)])
 
     def test_profiles_merge_workers(self):
         out = summarize([{"Zed": [90, 10, 0, 3, 10, 1]}, {"Zed": [90, 10, 0, 3, 10, 1]}])

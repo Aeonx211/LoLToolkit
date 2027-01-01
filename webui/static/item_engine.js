@@ -47,6 +47,10 @@ const ItemEngine = (() => {
     clear: 0.06, clearUntil: 20, // burn items speed up camps; fades out by this minute
     usualGold: 1.05, goldSpread: 0.18, // a normal Lillia's gold against the average carry's, and how far is fully ahead
     mineEdge: 0.25, teamEdge: 0.1, fullLead: 5000, // where "ahead" starts: 9.5% more gold than the average carry; a 500 team lead
+    usualMinutes: 10, carryShare: 0.35, carryLean: -0.06, // a fed enemy with this share of the threat is a carry to survive
+    // After the first item, boots come before the next one unless she has a full item's worth of gold and parts: Emerald+
+    // Lillias with less finished boots first 182 times in 193. The fight can't see that, so it discounts items by bootsWait.
+    fullItem: 2800, bootsWait: 0.4,
     fedMargin: 0.15, fedGold: 500, // an enemy is fed with this much more gold than our player in the same role
     // Fitted on 979 purchases by 101 Emerald+ players, each predicted from the others: the fight alone named the item 42% of
     // the time, both together 72%, nearly all of that from the picks.
@@ -111,7 +115,10 @@ const ItemEngine = (() => {
     const avgGold = sum(enemies.map((e) => e.gold)) / enemies.length || 1;
     for (const e of enemies) {
       e.fed = e.gold / avgGold;
-      e.threat = e.prof.dpm * Math.pow(e.fed, 1.5);
+      // What the champion usually deals, moving to what this one really deals as the game goes on. On 1,437 moments this
+      // predicted the next 6 minutes' damage better than the champion's average did.
+      const J = JUDGEMENT, rate = (e.prof.dpm * J.usualMinutes + sum(e.dmg)) / (J.usualMinutes + at);
+      e.threat = rate * Math.pow(e.fed, 1.5);
       // Real damage so far, steadied by what the champion usually deals until there is enough of it.
       const prior = 4000, seen = sum(e.dmg);
       e.mix = e.prof.mix.map((share, n) => (share * prior + e.dmg[n]) / (prior + seen));
@@ -148,7 +155,10 @@ const ItemEngine = (() => {
     let w = J.weight, utility = 1, costPower = J.costPower;
     const shift = (d, text) => { w += d; why.push({ d, text }); };
     if (!frontline.length) shift(J.noFrontline, "No ally can stand in front, so you have to survive longer.");
-    if (frontline.length >= 2) shift(J.twoFrontline, `${frontline.length} allies can front for you, so lean into damage.`);
+    if (frontline.length >= 2 && teamState >= 0) shift(J.twoFrontline, `${frontline.length} allies can front for you, so lean into damage.`);
+    const carry = enemies.slice().sort((a, b) => b.share - a.share)[0];
+    const fedCarry = carry && carry.state > 0 && carry.share >= J.carryShare ? carry : null;
+    if (fedCarry) shift(J.carryLean, `${fedCarry.champion} is fed and about ${Math.round(100 * fedCarry.share)}% of the threat: you have to live through them to win a fight.`);
     if (myState > 0 && teamState >= 0) shift(J.aheadTogether * mine, "You're ahead and so is the team or it's even: buy damage and end it.");
     else if (myState > 0) shift(J.aheadAlone * mine, "You're ahead but the team isn't: you're the win condition and the target, so don't die.");
     else if (myState < 0 && teamState > 0) {
@@ -157,7 +167,7 @@ const ItemEngine = (() => {
     } else if (myState < 0) shift(J.behindTogether * -mine, "You're behind: cheap items that work now beat expensive scaling.");
     if (mine < 0) costPower += J.costPowerBehind * -mine;
 
-    return { minute: at, me, allies, enemies, mix, lead, mine, team, myState, teamState, ratio, carryGold, frontline, healing, wounds, marksmen,
+    return { minute: at, me, allies, enemies, mix, lead, mine, team, myState, teamState, ratio, carryGold, fedCarry, frontline, healing, wounds, marksmen,
       burst: tagShare("Assassin"), autos: clamp(marksmen + 0.4 * tagShare("Fighter") * (mix[0] > 0.4 ? 1 : 0.5), 0, 1),
       cc: sum(enemies.map((e) => e.prof.cc)), enemyHp: sum(enemies.map((e) => e.hp)) / 5, enemyMr: sum(enemies.map((e) => e.mr)) / 5,
       w: clamp(w, 0.3, 0.72), utility, costPower, why };
@@ -360,7 +370,8 @@ const ItemEngine = (() => {
     for (const r of boots) r.score *= Math.pow(3000 / 1100, st.costPower); // rank() prices boots against other boots
     const planned = slot <= (opening || []).length && opening.find((i) => !owned.includes(i) && data.catalog[i]);
     const fixed = planned ? ranked.find((r) => r.id === planned) : null;
-    return { slot, owned, boots, fixed: !!fixed, ranked: fixed ? [fixed, ...ranked.filter((r) => r !== fixed)] : ranked };
+    const rich = (st.me.saved || 0) >= JUDGEMENT.fullItem;
+    return { slot, owned, boots, rich, bootsFirst: boots.length > 0 && owned.length > 0 && !rich, fixed: !!fixed, ranked: fixed ? [fixed, ...ranked.filter((r) => r !== fixed)] : ranked };
   }
 
   // Sets `conf` on each option of a nextChoice: the chance that a high-rank Lillia in this spot finishes it next. Their
@@ -377,11 +388,12 @@ const ItemEngine = (() => {
       for (const r of rows) r.conf = (total * weigh(r)) / sumAll;
       return seen;
     };
-    const before = count(g[`boots@${slot}`]), bare = count(g[`bare@${slot}`]);
+    const at = `${slot}${slot > 1 && choice.rich ? "+" : ""}`, before = count(g[`boots@${at}`]), bare = count(g[`bare@${at}`]);
     const chance = boots.length ? (before + J.pickSmooth / 2) / (before + bare + J.pickSmooth) : 0;
     const seen = share(ranked, g[slot], J.pickFit, 1 - chance);
     share(boots, g.boots, J.bootFit, chance);
-    const top = Math.max(...all.map((r) => r.score)), fit = (r) => Math.exp(J.fightFit * (r.score / top - 1)), fits = sum(all.map(fit)) || 1;
+    const score = (r) => r.score * (choice.bootsFirst && !boots.includes(r) ? J.bootsWait : 1);
+    const top = Math.max(...all.map(score)), fit = (r) => Math.exp(J.fightFit * (score(r) / top - 1)), fits = sum(all.map(fit)) || 1;
     for (const r of all) r.fight = fit(r) / fits;
     return { buys: boots.length ? before + bare : seen, boots: chance };
   }

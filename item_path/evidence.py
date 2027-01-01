@@ -25,6 +25,7 @@ from .states import match_states
 
 PATH = Path(__file__).resolve().parent / "evidence.json"
 WORKERS = 4
+FULL_ITEM = 2800  # the same number as JUDGEMENT.fullItem in item_engine.js
 # P(win) = 1 / (1 + e^-(slope * lead)), lead in thousands of gold. Fitted on 1,763 stored games in January 2027.
 LEAD_SLOPE, LEAD_SLOPE_PER_10_MIN = 0.3885, -0.0505
 
@@ -39,15 +40,18 @@ def purchase_minutes(timeline, participant_id):
             if e["type"] == "ITEM_PURCHASED" and e.get("participantId") == participant_id}
 
 
-def boots_order(slots, boots, bought):
+def boots_order(slots, boots, bought, saved=lambda ms: 0):
     """[(slot, item id)] for what was finished next while she had no finished boots: "boots@2" means boots came next when
-    the second item was still open, "bare@2" that the second item came first."""
+    the second item was still open, "bare@2" that the second item came first. After the first item a "+" marks shopping with a full item's worth of gold and parts.
+    saved: minute -> that worth."""
     items = [(bought[i], n, i) for n, i in slots if i in bought]
     if boots and boots not in bought:
         return []  # no purchase time for them, so the order is unknown
     when = bought[boots] if boots else float("inf")
-    out = [(f"bare@{n}", i) for t, n, i in items if t < when]
-    return out + ([(f"boots@{sum(t < when for t, _, _ in items) + 1}", boots)] if boots else [])
+    rich = lambda n, t: "+" if int(n) > 1 and saved(t) >= FULL_ITEM else ""
+    out = [(f"bare@{n}{rich(n, t)}", i) for t, n, i in items if t < when]
+    after = sum(t < when for t, _, _ in items) + 1
+    return out + ([(f"boots@{after}{rich(after, when)}", boots)] if boots else [])
 
 
 def slot_rows(match, timeline, puuid, items):
@@ -58,8 +62,10 @@ def slot_rows(match, timeline, puuid, items):
         return []
     pid = next(p["participantId"] for p in match["info"]["participants"] if p["puuid"] == puuid)
     bought, out = purchase_minutes(timeline, pid), []
+    mine = next(p for p in states["players"] if p["me"])["frames"]
+    saved = lambda t: mine[min(int(t), len(mine) - 1)]["saved"]
     slots = [(str(n), i) for n, i in enumerate(row["items"][:5], 1)]
-    for slot, item in [*slots, ("boots", row["boots"]), ("pet", row["pet"]), *boots_order(slots, row["boots"], bought)]:
+    for slot, item in [*slots, ("boots", row["boots"]), ("pet", row["pet"]), *boots_order(slots, row["boots"], bought, saved)]:
         if item not in bought:
             continue
         minute = min(int(bought[item]), len(states["times"]) - 1)
