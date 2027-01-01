@@ -1,9 +1,11 @@
 import json
+import time
 from pathlib import Path
 from urllib.request import Request, urlopen
 
 BASE = "https://ddragon.leagueoflegends.com"
 USER_AGENT = "LoLInsightToolkit/0.1"
+RECHECK_SECONDS = 6 * 3600  # how often a server left running looks for a new patch
 
 
 def _fetch_bytes(url):
@@ -21,11 +23,18 @@ class DataDragon:
     def __init__(self, cache_dir, locale="en_US"):
         self._dir = Path(cache_dir) / "ddragon"
         self._locale = locale
-        self._versions = None
+        self._versions, self._checked = None, 0
 
     def versions(self):
-        if self._versions is None:
-            self._versions = _fetch(f"{BASE}/api/versions.json")
+        if self._versions is None or time.monotonic() - self._checked > RECHECK_SECONDS:
+            try:
+                self._versions = _fetch(f"{BASE}/api/versions.json")
+            except OSError:  # no internet: make do with the patches already saved
+                saved = [p.name for p in self._dir.glob("*.*.*") if (p / self._locale / "item.json").exists()]
+                self._versions = self._versions or sorted(saved, key=lambda v: [int(n) for n in v.split(".")], reverse=True)
+                if not self._versions:
+                    raise
+            self._checked = time.monotonic()
         return self._versions
 
     def latest_version(self):
@@ -58,15 +67,8 @@ class DataDragon:
         return data
 
     def image(self, name, version=None):
-        """A picture's bytes, such as "item/6653.png" or "sprite/champion0.png"."""
-        version = version or self.latest_version()
-        path = self._dir / version / "img" / name
-        if path.exists():
-            return path.read_bytes()
-        data = _fetch_bytes(f"{BASE}/cdn/{version}/img/{name}")
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(data)
-        return data
+        """Download a picture, such as "item/6653.png" or "sprite/champion0.png". ItemDB.pictures keeps them."""
+        return _fetch_bytes(f"{BASE}/cdn/{version or self.latest_version()}/img/{name}")
 
     def champions(self, version=None):
         return self._cached(version, "champion.json")["data"]

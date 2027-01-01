@@ -136,17 +136,15 @@ class PageTests(unittest.TestCase):
         png = b"\x89PNG\r\n\x1a\n" + b"\0\0\0\rIHDR" + (480).to_bytes(4, "big") + (144).to_bytes(4, "big")
 
         class Pictures:
-            def image(self, name, version):
-                if name == "item/9.png":
-                    raise OSError("not found")
-                return png
+            def pictures(self, names):
+                return {n: png for n in names if n != "item/9.png"}
 
             def champions(self, version):
                 return {"Fiddlesticks": {"image": {"sprite": "champion1.png", "x": 48, "y": 96, "w": 48, "h": 48}}}
 
         players = [{"version": "1", "catalog": {"1": {}}, "games": [{"players": [
             {"champion": "FiddleSticks", "frames": [{"items": [2, 9]}]}, {"champion": "Unknown", "frames": []}]}]}]
-        icons, css = build_icons(Pictures(), players)
+        icons, css = build_icons(Pictures(), Pictures(), players)
         self.assertEqual(sorted(icons["items"]), [1, 2])
         self.assertEqual(icons["champions"], {"Fiddlesticks": ["ip-sheet0", "background-size:1000% 300%;background-position:11.11% 100%"]})
         self.assertEqual(css.count("data:image/png"), 1)

@@ -16,7 +16,7 @@ from build_sim.kits import KITS
 from causal_analysis import analyze_match_id, analyze_puuid
 from causal_analysis.__main__ import QUEUES
 from champion_stats import TRACKED_PLAYERS, load_rows
-from data_layer import DataDragon, DataLayer, RiotApiError, RiotClient, load_settings
+from data_layer import DataDragon, DataLayer, ItemDB, RiotApiError, RiotClient, load_settings
 from data_layer.config import PLATFORM_TO_REGION
 from item_path import evidence as item_evidence
 from item_path.service import ACCOUNTS as LILLIA_ACCOUNTS, ALL_GAMES, load_games
@@ -36,6 +36,7 @@ class App:
         settings = load_settings()
         self.layer = DataLayer.from_env()
         self.dd = DataDragon(settings.cache_dir)
+        self.item_db = ItemDB(settings.items_path, self.dd)
         self.platform = settings.platform
         self.game = GameData(settings.cache_dir)
         self.jobs = {}
@@ -169,7 +170,7 @@ class App:
         riot_id = str(params.get("riot_id", "")).strip()
         count = self._int(params, "count", ALL_GAMES, 1, ALL_GAMES)  # blank means every game
         match_id = str(params.get("match_id") or "").strip() or None
-        return {**load_games(self.layer, self.dd, riot_id, count, match_id, progress=job["progress"].append),
+        return {**load_games(self.layer, self.dd, self.item_db, riot_id, count, match_id, progress=job["progress"].append),
                 "evidence": item_evidence.load()}
 
     # --- replays ---------------------------------------------------------------------------------------------

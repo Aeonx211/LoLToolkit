@@ -20,6 +20,10 @@ class Settings:
     db_path: Path
     cache_dir: Path
 
+    @property
+    def items_path(self) -> Path:
+        return self.db_path.with_name("items.db")
+
 
 def _load_dotenv(path: Path) -> None:
     if not path.exists():

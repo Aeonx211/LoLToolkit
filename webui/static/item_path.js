@@ -370,7 +370,9 @@ function ipSources() {
     h("li", null, h("b", null, "You: "), `${ev.games.mine} games on both accounts.`),
     ev.games.high && h("li", null, h("b", null, "Emerald+: "), `${ev.games.high} games by ${ev.high_players} players (`,
       tiers.map(([t, n]) => `${n} ${t[0]}${t.slice(1).toLowerCase()}`).join(", "), `).${ev.games.high < 200 ? " Still a small sample, so don't pick items from it yet." : ""}`),
-    h("li", null, h("b", null, "Other Lillias: "), `${ev.games.others} older games, more than half from one player.`)));
+    h("li", null, h("b", null, "Other Lillias: "), `${ev.games.others} older games, more than half from one player.`),
+    h("li", null, h("b", null, "Item info: "), `patch ${IP.data.version}, saved here and refreshed when a new patch comes out.${(IP.data.patch_changes || []).length
+      ? ` That patch changed ${IP.data.patch_changes.join(", ")}, so the fight math for ${IP.data.patch_changes.length > 1 ? "them" : "it"} may need an update.` : ""}`)));
 }
 
 // What the player's own games say, independent of the open match.

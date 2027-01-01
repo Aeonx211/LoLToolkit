@@ -11,11 +11,10 @@ import json
 import struct
 import sys
 import time
-from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from champion_stats.export import HELPERS_END, STATIC, _script
-from data_layer import DataDragon, DataLayer, load_settings
+from data_layer import DataDragon, DataLayer, ItemDB, load_settings
 
 from . import evidence
 from .service import ACCOUNTS, ALL_GAMES, load_games
@@ -84,20 +83,13 @@ def _data_url(png):
     return "data:image/png;base64," + base64.b64encode(png).decode()
 
 
-def build_icons(dd, players):
+def build_icons(dd, item_db, players):
     """(icons for the page, CSS with the champion sheets). Champions use Riot's combined sheets, a fifth of the size."""
     version = players[0]["version"]
     frames = [(p["champion"], f["items"]) for d in players for g in d["games"] for p in g["players"] for f in p["frames"]]
     wanted = {int(i) for d in players for i in d["catalog"]} | {i for _, items in frames for i in items}
-
-    def item(i):
-        try:
-            return i, _data_url(dd.image(f"item/{i}.png", version))
-        except OSError:  # not on Riot's site: the page shows a short name
-            return i, None
-
-    with ThreadPoolExecutor(8) as pool:
-        items = {i: url for i, url in pool.map(item, sorted(wanted)) if url}
+    pictures = item_db.pictures([f"item/{i}.png" for i in sorted(wanted)])
+    items = {int(name[5:-4]): _data_url(png) for name, png in pictures.items()}  # the page shows a short name for any others
     known = {c.lower(): (c, info["image"]) for c, info in dd.champions(version).items()}
     champions, sheets = {}, {}
     for name in sorted({c.lower() for c, _ in frames}):
@@ -105,7 +97,9 @@ def build_icons(dd, players):
             continue
         champion, at = known[name]
         if at["sprite"] not in sheets:
-            png = dd.image(f"sprite/{at['sprite']}", version)
+            png = item_db.pictures([f"sprite/{at['sprite']}"]).get(f"sprite/{at['sprite']}")
+            if not png:
+                continue
             sheets[at["sprite"]] = (f"ip-sheet{len(sheets)}", png, struct.unpack(">II", png[16:24]))
         cls, _, (width, height) = sheets[at["sprite"]]
         place = lambda offset, size, whole: 100 * offset / (whole - size) if whole > size else 0
@@ -138,12 +132,17 @@ def main(argv=None):
                         help="only the latest N ranked Lillia games per account (default: all)")
     parser.add_argument("-o", "--output", default="item_path.html")
     args = parser.parse_args(argv)
-    layer, dd = DataLayer.from_env(), DataDragon(load_settings().cache_dir)
-    players = [{**load_games(layer, dd, r, args.games, progress=lambda m: print(m, file=sys.stderr)),
+    settings = load_settings()
+    layer, dd = DataLayer.from_env(), DataDragon(settings.cache_dir)
+    item_db = ItemDB(settings.items_path, dd)
+    players = [{**load_games(layer, dd, item_db, r, args.games, progress=lambda m: print(m, file=sys.stderr)),
                 "evidence": evidence.load()} for r in args.riot_ids]
     champions = {c["id"]: c["name"] for c in dd.champions().values()}
-    icons, sheets = build_icons(dd, players)
+    icons, sheets = build_icons(dd, item_db, players)
     Path(args.output).write_text(build_html(players, champions, icons=icons, sheets=sheets), encoding="utf-8")
+    changed = players[0]["patch_changes"]
+    print(f"Items from patch {item_db.version}." + (f" Changed this patch, so check the fight math: {', '.join(changed)}" if changed else ""),
+          file=sys.stderr)
     print(f"Wrote {args.output}", file=sys.stderr)
 
 
