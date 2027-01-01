@@ -447,12 +447,15 @@ const ItemEngine = (() => {
     };
     const at = `${slot}${slot > 1 && choice.rich ? "+" : ""}`, before = count(g[`boots@${at}`]), bare = count(g[`bare@${at}`]);
     const chance = boots.length ? (before + J.pickSmooth / 2) / (before + bare + J.pickSmooth) : 0;
-    const seen = share(ranked, g[slot], J.pickFit, 1 - chance);
+    // What they were clearly building when the game ended counts as a pick too.
+    const cell = { ...g[slot] }, parts = g[`parts@${slot}`] || {};
+    for (const id of Object.keys(parts)) cell[id] = [((cell[id] || [0])[0]) + parts[id][0]];
+    const unfinished = sum(ranked.map((r) => (parts[r.id] || [0])[0])), seen = share(ranked, cell, J.pickFit, 1 - chance) - unfinished;
     share(boots, g.boots, J.bootFit, chance);
     const score = (r) => r.score * (choice.bootsFirst && !boots.includes(r) ? J.bootsWait : 1);
     const top = Math.max(...all.map(score)), fit = (r) => Math.exp(J.fightFit * (score(r) / top - 1)), fits = sum(all.map(fit)) || 1;
     for (const r of all) r.fight = fit(r) / fits;
-    return { buys: boots.length ? before + bare : seen, boots: chance };
+    return { buys: boots.length ? before + bare : seen, unfinished, boots: chance };
   }
 
   return { ID, JUDGEMENT, UPGRADED_BOOTS, situation, evaluate, rank, plan, nextChoice, addConfidence, orbCase, woundsAllies, ownedLegendaries, ownedBoots };

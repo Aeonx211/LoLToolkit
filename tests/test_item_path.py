@@ -8,7 +8,7 @@ from pathlib import Path
 
 from item_path.service import attack_stats
 from item_path.catalog import item_about
-from item_path.evidence import boots_order, tally, win_chance
+from item_path.evidence import boots_order, tally, unfinished, win_chance
 from item_path.export import build_html
 from item_path.profiles import load as load_profiles, summarize
 from item_path.states import inventories, match_states, pet_of
@@ -87,6 +87,17 @@ class NumberTests(unittest.TestCase):
         out = tally([("mine", "3", 3157, True, 0.6), ("mine", "3", 3157, False, 0.5), ("others", "3", 3157, True, 0.5)])
         self.assertEqual(out["mine"]["3"]["3157"], [2, 1, 1.1])
         self.assertEqual(out["others"]["3"]["3157"], [1, 1, 0.5])
+
+    def test_unfinished(self):
+        item = lambda cost, parts=(), into=True: {"gold": {"total": cost}, "from": [str(p) for p in parts], **({"into": ["x"]} if into else {})}
+        items = {"1052": item(400), "1029": item(300), "3191": item(1600, (1052, 1029)), "1058": item(1200), "3916": item(800, (1052,)),
+                 "3157": item(3250, (3191, 1058), False), "3089": item(3500, (1058, 1058), False), "3165": item(2950, (3916,), False)}
+        self.assertEqual(unfinished([3191, 1052], [6653], items), 3157)
+        self.assertEqual(unfinished([1058, 1058], [], items), 3089)
+        self.assertIsNone(unfinished([1058], [], items))  # fits both
+        self.assertIsNone(unfinished([3916], [], items))  # the Orb is often kept as it is
+        self.assertIsNone(unfinished([1052], [], items))  # too little to tell
+        self.assertIsNone(unfinished([3191], [3157], items))  # she has that one already
 
     def test_attack_stats(self):
         items = {"3031": {"stats": {"FlatCritChanceMod": 0.25}}, "3124": {"stats": {"PercentAttackSpeedMod": 0.25}}, "3157": {"stats": {}}, "1": {}}

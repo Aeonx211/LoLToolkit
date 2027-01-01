@@ -166,11 +166,14 @@ const tests = {
     const adds = (c) => { for (const key of ["conf", "fight"]) assert(Math.abs(c.ranked.concat(c.boots).reduce((t, r) => t + r[key], 0) - 1) < 1e-9); };
     const buys = { 3: { [ID.zhonya]: [80, 0, 0], [ID.blood]: [20, 0, 0] } };
     const a = choice([...open, ID.greaves]);
-    assert.deepStrictEqual([a.boots.length, E.addConfidence(a, buys)], [0, { buys: 100, boots: 0 }]);
+    assert.deepStrictEqual([a.boots.length, E.addConfidence(a, buys)], [0, { buys: 100, unfinished: 0, boots: 0 }]);
     adds(a);
     assert(get(a, ID.zhonya) > 0.6 && get(a, ID.blood) > get(a, ID.morello) && get(a, ID.morello) < 0.02);
     const b = choice([...open, ID.greaves]); // nobody's data: the better fit gets the bigger share
     assert.strictEqual(E.addConfidence(b, undefined).buys, 0);
+    const ud = (group) => { const c = E.nextChoice(data, at(game(TEAMS.ad, { items: [...open, ID.steel] })), open), sure = E.addConfidence(c, group); return [sure.unfinished, sure.buys, c.ranked.find((r) => r.id === ID.rylai).conf]; };
+    const [none, some] = [ud({ 3: { [ID.zhonya]: [20, 10, 10] } }), ud({ 3: { [ID.zhonya]: [20, 10, 10] }, "parts@3": { [ID.rylai]: [10, 4, 0] } })];
+    assert(some[0] === 10 && some[1] === none[1] && some[2] > none[2], "unfinished items count as picks");
     assert(b.ranked[0].conf > b.ranked[b.ranked.length - 1].conf);
     // No boots yet: they take their share of the same 100%, and the likeliest pair leads them.
     const c = choice(open), sure = E.addConfidence(c, { ...buys, "boots@3": { [ID.steel]: [60, 0, 0] }, "bare@3": { [ID.zhonya]: [40, 0, 0] }, boots: { [ID.steel]: [90, 0, 0], [ID.mercs]: [10, 0, 0] } });

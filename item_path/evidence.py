@@ -20,12 +20,16 @@ from champion_stats.rows import game_row
 from data_layer import DataDragon, Store, load_settings
 from data_layer.config import ROOT
 
-from .service import ACCOUNTS, CHAMPION, RANKED
+from .catalog import LEGENDARIES
+from .service import ACCOUNTS, CHAMPION, OBLIVION_ORB, RANKED
 from .states import match_states
 
 PATH = Path(__file__).resolve().parent / "evidence.json"
 WORKERS = 4
 FULL_ITEM = 2800  # the same number as JUDGEMENT.fullItem in item_engine.js
+# An unfinished item counts when its parts are worth this much and beat the next best guess by this much: on high-rank
+# purchases from the third on, such a guess made 1 or 3 minutes early named the right item about 91% of the time.
+PARTS_MIN, PARTS_LEAD = 800, 300
 # P(win) = 1 / (1 + e^-(slope * lead)), lead in thousands of gold. Fitted on 1,763 stored games in January 2027.
 LEAD_SLOPE, LEAD_SLOPE_PER_10_MIN = 0.3885, -0.0505
 
@@ -54,6 +58,24 @@ def boots_order(slots, boots, bought, saved=lambda ms: 0):
     return out + ([(f"boots@{after}{rich(after, when)}", boots)] if boots else [])
 
 
+def _parts_value(items, item_id, bag):
+    """Gold of item_id already in bag, as the item itself or its parts. Takes what it uses out of bag."""
+    if item_id in bag:
+        bag.remove(item_id)
+        return items[str(item_id)]["gold"]["total"]
+    return sum(_parts_value(items, int(c), bag) for c in items.get(str(item_id), {}).get("from", []))
+
+
+def unfinished(held, owned, items):
+    """The one item the parts in held clearly lead to, or None. Oblivion Orb is left out: it is often kept as it is."""
+    parts = [i for i in held if i not in owned and i != OBLIVION_ORB and items.get(str(i), {}).get("into")]
+    worth = sorted(((sum(_parts_value(items, int(c), bag) for c in items[str(i)].get("from", [])), i)
+                    for i in LEGENDARIES if i not in owned and str(i) in items for bag in [list(parts)]), reverse=True)
+    if not worth or worth[0][0] < PARTS_MIN or len(worth) > 1 and worth[0][0] - worth[1][0] < PARTS_LEAD:
+        return None
+    return worth[0][1]
+
+
 def slot_rows(match, timeline, puuid, items):
     """[(slot, item id, won, win chance at purchase)] for one game; slot is "1".."5", "boots", "pet" or
     one of boots_order's."""
@@ -71,13 +93,17 @@ def slot_rows(match, timeline, puuid, items):
         minute = min(int(bought[item]), len(states["times"]) - 1)
         lead = sum((1 if p["ally"] else -1) * p["frames"][minute]["gold"] for p in states["players"])
         out.append((slot, item, row["win"], win_chance(lead, minute)))
+    going_for = unfinished(mine[-1]["items"], row["items"], items) if len(row["items"]) < 5 else None
+    if going_for:  # the game ended first, so this says what she was buying, not how it did
+        out.append((f"parts@{len(row['items']) + 1}", going_for, row["win"], 0))
     return out
 
 
 def _work(args):
     db_path, cache_dir, jobs = args
     store, items = Store(db_path), DataDragon(cache_dir).items()
-    return [(group, *r) for match_id, puuid, group in jobs for r in slot_rows(*store.get_match(match_id), puuid, items)]
+    return [(group, *r) for match_id, puuid, group in jobs for r in slot_rows(*store.get_match(match_id), puuid, items)
+            if group == "high" or not r[0].startswith("parts@")]  # only the high-rank bar uses those
 
 
 def tally(rows):
