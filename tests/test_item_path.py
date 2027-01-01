@@ -6,6 +6,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from item_path.catalog import item_about
 from item_path.evidence import tally, win_chance
 from item_path.export import build_html
 from item_path.profiles import load as load_profiles, summarize
@@ -82,6 +83,15 @@ class NumberTests(unittest.TestCase):
     def test_profiles_merge_workers(self):
         out = summarize([{"Zed": [90, 10, 0, 3, 10, 1]}, {"Zed": [90, 10, 0, 3, 10, 1]}])
         self.assertEqual(out, {"Zed": {"mix": [0.9, 0.1, 0.0], "dpm": 10, "cc": 0.3, "games": 2}})
+
+
+class AboutTests(unittest.TestCase):
+    def test_description_becomes_plain_lines(self):
+        about = item_about({"gold": {"total": 3000}, "description": "<mainText><stats><attention>60</attention> Ability Power<br>"
+                            "<attention>300</attention> Health</stats><br><br><passive>Torment</passive><br>Burn for <magicDamage>2%"
+                            "</magicDamage> &amp; <passive>Torment</passive> again.<br><br><active>Active</active> (90s)<br>Go.</mainText>"})
+        self.assertEqual(about, {"cost": 3000, "stats": ["60 Ability Power", "300 Health"], "text": [
+            [True, "Torment"], [False, "Burn for 2% & Torment again."], [True, "Active (90s)"], [False, "Go."]]})
 
 
 class PageTests(unittest.TestCase):

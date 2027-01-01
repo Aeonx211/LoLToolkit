@@ -260,6 +260,16 @@ main:has(> #tab-itempath.active) { max-width: 1440px; }
 .ip-controls { display: flex; flex-wrap: wrap; align-items: center; margin-bottom: 6px; }
 .ip-seg { display: inline-flex; flex-wrap: wrap; align-items: center; margin: 0 18px 8px 0; }
 .ip-seg > * { margin-right: 6px; }
+.ip-seg button.pinned { box-shadow: 0 0 0 2px var(--accent); font-weight: 600; }
+.ip-rules { flex-basis: 100%; }
+.ip-what .ip-seg { margin: 0; }
+[data-item] { cursor: help; }
+#ip-tip { position: fixed; z-index: 50; width: max-content; max-width: min(320px, calc(100vw - 16px)); max-height: calc(100vh - 16px); overflow: hidden;
+  padding: 10px 12px; border: 1px solid var(--accent); border-radius: 8px; background: var(--surface); font-size: 13px; pointer-events: none; box-shadow: 0 6px 24px rgba(0, 0, 0, .45); }
+#ip-tip ul { list-style: none; margin: 4px 0 0; padding: 0; color: var(--muted); }
+.ip-tiphead { display: flex; justify-content: space-between; }
+.ip-tiphead span { margin-left: 16px; color: var(--accent); white-space: nowrap; }
+.ip-tipname { margin-top: 8px; font-weight: 600; color: var(--accent); }
 .ip-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); grid-gap: 12px; align-items: start; }
 .ip-cols > div { min-width: 0; }
 .ip-path, .ip-rank, .ip-enemies { list-style: none; margin: 0 0 8px; padding: 0; }

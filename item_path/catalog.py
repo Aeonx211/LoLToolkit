@@ -1,6 +1,9 @@
 """Item stats, costs and recipes for the items the engine considers, from Data Dragon (so they follow patches).
 What each passive is worth is modelled in webui/static/item_engine.js."""
 
+import html
+import re
+
 from build_sim.data import parse_item_stats
 
 LEGENDARIES = (6653, 4633, 3116, 4629, 3157, 3102, 3089, 3135, 3137, 8010, 8020, 2503, 3165, 4645,
@@ -33,6 +36,23 @@ def build_catalog(items):
             catalog[c] = {"name": comp["name"], "cost": comp["gold"]["total"],
                           "stats": parse_item_stats(comp["description"])}
     return catalog
+
+
+_HEADING = re.compile(r"(?:<(?:passive|active)>[^<]*</(?:passive|active)>\s*)+(?:\([^)]*\))?", re.I)
+
+
+def _plain(text):
+    return re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", "", text))).strip()
+
+
+def item_about(d):
+    """What the shop says: {"cost", "stats": [line], "text": [[is heading, line]]}, as plain text without markup."""
+    description = d.get("description", "")
+    block = re.search(r"<stats>(.*?)</stats>", description, re.S)
+    lines = lambda part: re.split(r"<br\s*/?>|</?li>", part)
+    rest = description[block.end():] if block else description
+    return {"cost": d["gold"]["total"], "stats": [s for s in map(_plain, lines(block.group(1) if block else "")) if s],
+            "text": [[bool(_HEADING.fullmatch(s.strip())), _plain(s)] for s in lines(rest) if _plain(s)]}
 
 
 def item_names(items):

@@ -1,16 +1,50 @@
 "use strict";
 // Item Path tab: scrub through a real Lillia game and watch the recommended build react. All the thinking is in
 // item_engine.js; this file only draws. Also used by the offline export (item_path/export.py).
-const IP = { data: null, game: null, minute: 0, whatIf: { me: 0, team: 0, enemies: {} }, opening: true, timer: null };
+const IP = { data: null, game: null, minute: 0, whatIf: { enemies: {} }, opening: true, timer: null };
 const IP_OPENING = [6653, 4633]; // Liandry's, Riftmaker: how this player starts
-const IP_STATES = [[-1, "Behind"], [0, "As played"], [1, "Ahead"]];
+const IP_STATES = [[-1, "Behind"], [0, "Even"], [1, "Ahead"]];
+const IP_FED = [[-1, "Shut down"], [0, "Even"], [1, "Fed"]];
 
 const ipName = (id) => (IP.data.catalog[id] || {}).name || IP.data.names[id] || `Item ${id}`;
-const ipImg = (kind, id, label, cls) => h("img", { class: `ip-icon ${cls || ""}`, alt: label, title: label,
+// Items carry data-item, which opens the tooltip below; champions keep the browser's own title.
+const ipImg = (kind, id, label, cls) => {
+  const attrs = kind === "item" ? { "data-item": id } : { title: label };
+  return h("img", Object.assign({ class: `ip-icon ${cls || ""}`, alt: label,
   src: `https://ddragon.leagueoflegends.com/cdn/${IP.data.version}/img/${kind}/${id}.png`,
-  onerror: (e) => e.target.replaceWith(h("span", { class: `ip-icon ip-noimg ${cls || ""}`, title: label }, label.slice(0, 3))) });
+  onerror: (e) => e.target.replaceWith(h("span", Object.assign({ class: `ip-icon ip-noimg ${cls || ""}` }, attrs), label.slice(0, 3))) }, attrs));
+};
 const ipItem = (id, cls) => ipImg("item", id, ipName(id), cls);
+const ipLabel = (id, text) => h("b", { "data-item": id }, text || ipName(id));
 const ipChamp = (c, cls) => ipImg("champion", c === "FiddleSticks" ? "Fiddlesticks" : c, champName(c), cls);
+
+// ---------- item tooltip: hover with a mouse, tap on a phone ----------
+function ipTipHide() {
+  const tip = $("#ip-tip");
+  if (tip) tip.remove();
+}
+function ipTipShow(target) {
+  ipTipHide();
+  const id = target.dataset.item, about = (IP.data.about || {})[id];
+  const tip = h("div", { id: "ip-tip", role: "tooltip" },
+    h("div", { class: "ip-tiphead" }, h("b", null, ipName(id)), about && about.cost > 0 && h("span", null, `${about.cost} gold`)),
+    about && about.stats.length > 0 && h("ul", null, about.stats.map((s) => h("li", null, s))),
+    about && about.text.map(([heading, text]) => h("div", { class: heading ? "ip-tipname" : "" }, text)));
+  document.body.append(tip);
+  const r = target.getBoundingClientRect(), w = tip.offsetWidth, t = tip.offsetHeight, edge = 8;
+  const below = r.bottom + 6 + t <= innerHeight - edge, above = r.top - 6 - t;
+  tip.style.left = `${Math.max(edge, Math.min(r.left, innerWidth - w - edge))}px`;
+  tip.style.top = `${below ? r.bottom + 6 : Math.max(edge, above)}px`;
+}
+const ipTipTarget = (e) => (e.target.closest && IP.data ? e.target.closest("[data-item]") : null);
+document.addEventListener("pointerover", (e) => {
+  if (e.pointerType !== "mouse") return;
+  const t = ipTipTarget(e);
+  if (t) ipTipShow(t); else ipTipHide();
+});
+document.addEventListener("click", (e) => { const t = ipTipTarget(e); if (t && t.isConnected) ipTipShow(t); else ipTipHide(); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") ipTipHide(); });
+document.addEventListener("scroll", ipTipHide, { capture: true, passive: true });
 
 function ipShow(data) {
   IP.data = data;
@@ -21,8 +55,9 @@ function ipShow(data) {
 
 function ipOpen(game) {
   ipStop();
+  ipTipHide();
   IP.game = game || null;
-  IP.whatIf = { me: 0, team: 0, enemies: {} };
+  IP.whatIf = { enemies: {} };
   if (game) {
     saved.set("itempath:match", game.match_id);
     IP.minute = Math.min(20, game.times.length - 1);
@@ -43,6 +78,15 @@ function ipSegment(label, options, value, onpick) {
   return h("div", { class: "ip-seg", role: "group", "aria-label": label }, h("span", { class: "muted" }, label),
     options.map(([v, text]) => h("button", { type: "button", class: `small${v === value ? " on" : ""}`, "aria-pressed": String(v === value),
       onclick: () => onpick(v) }, text)));
+}
+
+// A row of states. The lit one follows the game; clicking pins one, and clicking the pinned one lets go.
+function ipStates(label, options, now, pinned, onpick, note) {
+  return h("div", { class: "ip-seg", role: "group", "aria-label": label }, label && h("span", { class: "muted" }, label),
+    options.map(([v, text]) => h("button", { type: "button", class: `small${v === now ? " on" : ""}${v === pinned ? " pinned" : ""}`, "aria-pressed": String(v === now),
+      title: v === pinned ? "Pinned by you. Click to follow the game again." : "Click to pin this and see what changes",
+      onclick: () => onpick(v === pinned ? null : v) }, text)),
+    note && h("small", { class: "muted" }, note));
 }
 
 function ipLeads(game) {
@@ -129,23 +173,23 @@ function ipBar(r, best) {
 
 function ipPath(st, plan) {
   const slots = [];
-  const owned = plan.owned.map((id, n) => h("li", { class: "owned" }, ipItem(id), h("div", null, h("b", null, ipName(id)), h("div", { class: "muted" }, `Item ${n + 1}, owned`))));
+  const owned = plan.owned.map((id, n) => h("li", { class: "owned" }, ipItem(id), h("div", null, ipLabel(id), h("div", { class: "muted" }, `Item ${n + 1}, owned`))));
   const bootId = plan.boots || plan.bootsRanked[0].id, bootRow = plan.bootsRanked.find((r) => r.id === bootId);
   const bestBoots = plan.bootsRanked[0];
   // Boots aren't scored against items, so say where they go: after the first item, before the second.
   const first = plan.path[0], bootsLater = !plan.boots && !plan.owned.length && first;
   const when = !first ? "Boots" : bootsLater ? `Boots, finished after ${first.pick.name} (buy the basic 300g pair early)` : `Boots, before ${first.pick.name}`;
-  const boots = h("li", { class: plan.boots ? "owned" : "" }, ipItem(bootId), h("div", null, h("b", null, ipName(bootId)),
+  const boots = h("li", { class: plan.boots ? "owned" : "" }, ipItem(bootId), h("div", null, ipLabel(bootId),
     h("div", { class: "muted" }, plan.boots
       ? (bestBoots.id === plan.boots ? "Boots, owned. Right pair for this game." : `Boots, owned. The engine prefers ${bestBoots.name}: ${bestBoots.reasons[0]}.`)
       : `${when}. ${ipSentence(bootRow.reasons)}`)));
   plan.path.forEach((p, n) => slots.push(h("li", { class: n === 0 ? "next" : "" }, ipItem(p.pick.id), h("div", null,
-    h("b", null, p.pick.name), h("span", { class: "muted" }, ` ${p.pick.cost}g`),
+    ipLabel(p.pick.id), h("span", { class: "muted" }, ` ${p.pick.cost}g`),
     h("div", { class: "ip-why" }, `${p.fixed ? "Your opening. " : ""}${ipSentence(p.pick.reasons)}`),
     n === 0 && !p.fixed && p.options.length > 0 && h("div", { class: "muted" }, "Close call with ", p.options.map((o) => o.name).join(", "), ".")))));
   return h("div", { class: "card" }, h("h3", null, `Build from ${st.minute}:00`),
     plan.next && h("div", { class: "ip-buy" }, ipItem(plan.next.id), h("div", null,
-      h("b", null, plan.next.finishes ? `Finish ${plan.next.name}` : `Buy ${plan.next.name}`),
+      ipLabel(plan.next.id, `${plan.next.finishes ? "Finish" : "Buy"} ${plan.next.name}`),
       h("div", { class: "muted" }, `You have ${st.me.cash} gold.`))),
     h("ol", { class: "ip-path" }, owned, bootsLater ? [slots[0], boots, slots.slice(1)] : [boots, slots]),
     h("p", { class: "muted ip-note" }, "Later slots assume their items and stats stay as they are now, so expect them to move."));
@@ -174,7 +218,7 @@ function ipThird(st) {
     ipItem(sp.pick.id), (sp.to - sp.from + 1) / total > 0.12 && h("small", null, `${sp.from}–${sp.to}m`)))),
     h("div", { class: "ip-legend muted" }, h("i", { class: "off" }), "Damage ", h("i", { class: "def" }), "Survival ", h("i", { class: "util" }), "Utility"),
     h("ol", { class: "ip-rank" }, ranked.map((r) => h("li", null, ipItem(r.id), h("div", null,
-      h("div", null, h("b", null, r.name), h("span", { class: "muted" }, ` ${r.cost}g`), r.id === real && h("span", { class: "ip-tag" }, "you built this")),
+      h("div", null, ipLabel(r.id), h("span", { class: "muted" }, ` ${r.cost}g`), r.id === real && h("span", { class: "ip-tag" }, "you built this")),
       ipBar(r, best), h("div", { class: "ip-why" }, ipSentence(r.reasons)), h("div", null, ipRecord("3", r.id)))))),
     h("p", { class: "muted ip-note" }, "The order comes from a fight model, not from win rates. It is value for gold, so a shorter bar can rank higher if it's cheaper. Records show wins–losses with the item third, and points above or below the win chance your gold lead gave when you bought it. Grey means under 8 games."));
 }
@@ -189,20 +233,20 @@ function ipEnemies(st) {
   return h("div", { class: "card" }, h("h3", null, "Their team"),
     h("div", { class: "ip-mixhead" }, mixBar(st.mix), h("div", { class: "muted" },
       `${pct(st.mix[0])} physical, ${pct(st.mix[1])} magic, ${pct(st.mix[2])} true. Average ${Math.round(st.enemyHp)} health, ${Math.round(st.enemyMr)} magic resist.`)),
+    h("p", { class: "muted ip-note" }, "Fed means at least 15% and 500 gold more than your player in the same role; shut down is the reverse. This follows the game. Click one to pin it."),
     h("ul", { class: "ip-enemies" }, st.enemies.map((e) => h("li", null, ipChamp(e.champion),
       h("div", { class: "ip-ebody" },
         h("div", null, h("b", null, champName(e.champion)), h("span", { class: "muted" }, ` ${e.kda.join("/")} · ${kfmt(e.gold)} gold · ${Math.round(e.mr)} MR · ${pct(e.share)} of the threat`)),
         h("div", { class: "ip-eitems" }, e.items.map((i) => ipItem(i, "small"))),
         h("div", { class: "ip-what" },
-          [["fed", "Fed"], ["behind", "Shut down"]].map(([k, text]) => h("button", { type: "button", class: `small${e.override.state === k ? " on" : ""}`, "aria-pressed": String(e.override.state === k),
-            onclick: () => set(e.index, { state: e.override.state === k ? null : k }) }, text)),
-          h("button", { type: "button", class: `small${e.override.mr ? " on" : ""}`, "aria-pressed": String(!!e.override.mr), onclick: () => set(e.index, { mr: !e.override.mr }) }, "Buys MR")))))));
+          ipStates("", IP_FED, e.state, e.override.state, (v) => set(e.index, { state: v })),
+          h("button", { type: "button", class: `small${e.override.mr ? " on" : ""}`, "aria-pressed": String(!!e.override.mr), title: "What if they finish a 45 magic resist item", onclick: () => set(e.index, { mr: !e.override.mr }) }, "+45 MR")))))));
 }
 
 function ipRead(st) {
-  const word = (v, a, b, c) => (v > 0.25 ? a : v < -0.25 ? c : b);
+  const word = (v) => ["behind", "about even", "ahead"][v + 1];
   return h("div", { class: "card" }, h("h3", null, "How it reads this moment"),
-    h("p", { class: "ip-note" }, `You are ${word(st.mine, "ahead", "about even", "behind")}; your team is ${word(st.team, "ahead", "about even", "behind")} (${signed(st.lead)} gold).`),
+    h("p", { class: "ip-note" }, `You are ${word(st.myState)}; your team is ${word(st.teamState)}.`),
     h("div", { class: "ip-lean" }, h("span", null, "Survive"), h("div", null, h("i", { style: `left:${(100 * (st.w - 0.3)) / 0.42}%` })), h("span", null, "Damage")),
     h("ul", { class: "ip-list" }, st.why.length ? st.why.map((w) => h("li", null, w.text)) : h("li", null, "Nothing special: damage and survival count equally.")));
 }
@@ -249,12 +293,14 @@ function ipUpdate() {
   mark.textContent = Math.abs(lead) < 300 ? "Gold is even" : `${kfmt(lead)} gold ${lead > 0 ? "ahead" : "behind"}`;
   mark.className = lead > 300 ? "win-text" : lead < -300 ? "loss-text" : "muted";
   $("#ip-cursor").style.left = `${(100 * (g.times[IP.minute] - g.times[1])) / (g.times[g.times.length - 1] - g.times[1])}%`;
-  const changed = IP.whatIf.me || IP.whatIf.team || Object.values(IP.whatIf.enemies).some((e) => e.state || e.mr);
+  const changed = IP.whatIf.me != null || IP.whatIf.team != null || Object.values(IP.whatIf.enemies).some((e) => e.state != null || e.mr);
   fill($("#ip-controls"),
-    ipSegment("What if you were", IP_STATES, IP.whatIf.me, (v) => { IP.whatIf.me = v; ipUpdate(); }),
-    ipSegment("and your team", IP_STATES, IP.whatIf.team, (v) => { IP.whatIf.team = v; ipUpdate(); }),
+    ipStates("You", IP_STATES, st.myState, IP.whatIf.me, (v) => { IP.whatIf.me = v; ipUpdate(); },
+      IP.minute < 3 ? "too early to tell" : `${Math.abs(Math.round(100 * (st.ratio - 1)))}% ${st.ratio >= 1 ? "more" : "less"} gold than the average carry`),
+    ipStates("Your team", IP_STATES, st.teamState, IP.whatIf.team, (v) => { IP.whatIf.team = v; ipUpdate(); }, `${signed(st.lead)} gold`),
     ipSegment("Opening", [[true, "Liandry's, Riftmaker"], [false, "Engine's choice"]], IP.opening, (v) => { IP.opening = v; ipUpdate(); }),
-    changed && h("button", { type: "button", class: "small", onclick: () => { IP.whatIf = { me: 0, team: 0, enemies: {} }; ipUpdate(); } }, "Back to the real game"));
+    changed && h("button", { type: "button", class: "small", onclick: () => { IP.whatIf = { enemies: {} }; ipUpdate(); } }, "Back to the real game"),
+    h("p", { class: "muted ip-note ip-rules" }, "These follow the game as you drag. Lillia usually has about 5% more gold than the average carry (everyone but supports), so you count as ahead from 10% more and behind below level. Your team counts as ahead or behind past 500 gold. Click one to pin it as a what-if, and click it again to let go."));
   fill($("#ip-body"), h("div", { class: "ip-cols" }, h("div", null, ipPath(st, plan), ipRead(st)), h("div", null, ipThird(st)), h("div", null, ipEnemies(st))));
 }
 

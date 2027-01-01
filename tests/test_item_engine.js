@@ -51,6 +51,18 @@ const tests = {
     const g = game(TEAMS.ad), spans = E.slotTimeline(data, g, {}, open, 0);
     assert.deepStrictEqual([spans[0].from, spans[spans.length - 1].to], [0, g.times.length - 1]);
   },
+  "states follow the gold as the game goes on, unless pinned"() {
+    const g = game(TEAMS.ad), zed = 5;
+    g.times = [0, 60, 120, 180, 240];
+    for (const p of g.players) p.frames = [0, 1, 2, 3, 4].map(() => Object.assign({}, p.frames[0]));
+    g.players.find((p) => p.me).frames[4].gold = 12000;
+    g.players[zed].frames[4].gold = 11000;
+    const read = (m, whatIf) => { const s = E.situation(data, g, m, whatIf); return [s.myState, s.teamState, s.enemies[0].state]; };
+    assert.deepStrictEqual([read(3), read(4)], [[-1, 0, 0], [1, 1, 1]]);
+    assert.deepStrictEqual(read(4, { me: -1, team: -1, enemies: { [zed]: { state: 0 } } }), [-1, -1, 0]);
+    // Pinning what is already true changes nothing.
+    assert.strictEqual(E.situation(data, g, 4, { me: 1, team: 1, enemies: { [zed]: { state: 1 } } }).w, E.situation(data, g, 4, {}).w);
+  },
   "the third-slot timeline follows a pick that stays on top"() {
     const g = game(TEAMS.ap), stretch = (p, n) => Array(n).fill(p.frames[0]);
     // Same five enemies throughout; from minute 4 they have only dealt physical damage.
@@ -64,11 +76,11 @@ const tests = {
   "a fed enemy shifts the damage mix"() {
     const g = game(["Zed", "Ahri", "Jinx", "Garen", "Leona"]);
     const ahri = g.players.findIndex((p) => p.champion === "Ahri" && !p.ally);
-    assert(at(g, { enemies: { [ahri]: { state: "fed" } } }).mix[1] > at(g).mix[1]);
+    assert(at(g, { enemies: { [ahri]: { state: 1 } } }).mix[1] > at(g).mix[1]);
   },
   "what-ifs don't change the loaded game"() {
     const g = game(TEAMS.ad), before = JSON.stringify(g);
-    at(g, { me: 1, team: -1, enemies: { 5: { state: "fed", mr: true } } });
+    at(g, { me: 1, team: -1, enemies: { 5: { state: 1, mr: true } } });
     assert.strictEqual(JSON.stringify(g), before);
   },
   "plan keeps owned items, never repeats and allows one Blight item"() {

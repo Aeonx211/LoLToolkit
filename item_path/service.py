@@ -5,7 +5,7 @@ from live_advisor.build_predict import is_legendary
 from live_advisor.healing import GW_CONSIDER, GW_HIGH, ITEM_CAP, ITEM_WEIGHT, item_heal_kinds
 
 from . import profiles
-from .catalog import build_catalog, item_names
+from .catalog import build_catalog, item_about, item_names
 from .states import match_states
 
 ACCOUNTS = ("NotTilted#Salt", "Aeoen#NA1")
@@ -29,6 +29,7 @@ def static_payload(dd: DataDragon, games):
     return {"version": dd.latest_version(), "catalog": catalog, "finished": finished,
             "lillia": dd.champion(CHAMPION)["stats"],
             "names": {i: names[i] for i in owned if i in names},
+            "about": {i: item_about(items[str(i)]) for i in owned | set(catalog) if str(i) in items},
             "profiles": {c: known[c] for c in used if c in known},
             "healing": {"consider": GW_CONSIDER, "high": GW_HIGH, "item_weight": ITEM_WEIGHT, "item_cap": ITEM_CAP,
                         "items": [int(i) for i in item_heal_kinds(dd)]}}

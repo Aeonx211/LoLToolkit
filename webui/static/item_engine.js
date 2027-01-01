@@ -41,6 +41,8 @@ const ItemEngine = (() => {
     woundsConsider: 0.02, woundsHigh: 0.08,
     clear: 0.06, clearUntil: 20, // burn items speed up camps; fades out by this minute
     usualGold: 1.05, goldSpread: 0.18, // a normal Lillia's gold against the average carry's, and how far is fully ahead
+    mineEdge: 0.25, teamEdge: 0.1, fullLead: 5000, // where "ahead" starts: 9.5% more gold than the average carry; a 500 team lead
+    fedMargin: 0.15, fedGold: 500, // an enemy is fed with this much more gold than our player in the same role
     closeCall: 0.9,           // alternatives within 90% of the best count as a close call
   };
 
@@ -62,7 +64,14 @@ const ItemEngine = (() => {
   }
 
   // ---------- reading the moment ----------
-  // whatIf: { me: -1|0|1, team: -1|0|1, enemies: { [index]: { state: "fed"|"behind", mr: true } } }
+  // Who is ahead comes from the gold at this minute, in st.myState / st.teamState / enemy.state (-1 behind, 0 even, 1 ahead).
+  // whatIf overrides any of them; leave one out to follow the game:
+  // { me: -1|0|1, team: -1|0|1, enemies: { [index]: { state: -1|0|1, mr: true } } }
+  const level = (v, edge) => (v > edge ? 1 : v < -edge ? -1 : 0);
+  function goldState(theirs, ours) { // one enemy against our player in the same role
+    if (Math.abs(theirs - ours) <= JUDGEMENT.fedGold) return 0;
+    return theirs > ours * (1 + JUDGEMENT.fedMargin) ? 1 : ours > theirs * (1 + JUDGEMENT.fedMargin) ? -1 : 0;
+  }
   function situation(data, game, minute, whatIf) {
     const wi = whatIf || {};
     const at = clamp(minute, 0, game.times.length - 1);
@@ -74,16 +83,17 @@ const ItemEngine = (() => {
     const all = game.players.map(snap);
     const me = all.find((p) => p.me), allies = all.filter((p) => p.ally && !p.me), enemies = all.filter((p) => !p.ally);
 
-    if (wi.me) {
-      me.gold = Math.max(500, me.gold * (1 + 0.2 * wi.me));
-      me.lvl = clamp(me.lvl + wi.me, 1, 18);
-    }
-    if (wi.team) for (const p of allies) p.gold = Math.max(500, p.gold + wi.team * 1000);
     enemies.forEach((e) => {
       const o = (wi.enemies || {})[e.index] || {};
       e.override = o;
-      if (o.state === "fed") { e.gold *= 1.3; e.hp *= 1.08; }
-      if (o.state === "behind") e.gold *= 0.75;
+      const rival = e.role && all.find((p) => p.ally && p.role === e.role);
+      e.rivalGold = rival ? rival.gold : null;
+      e.state = rival ? goldState(e.gold, rival.gold) : 0;
+      if (o.state != null && o.state !== e.state) { // asking for the state they're already in changes nothing
+        if (o.state > 0) e.hp *= 1.08;
+        e.gold = o.state === 0 && rival ? rival.gold : e.gold * (o.state > 0 ? 1.3 : 0.75);
+        e.state = o.state;
+      }
       if (o.mr) e.mr += 45;
     });
 
@@ -106,9 +116,15 @@ const ItemEngine = (() => {
 
     // Standing: my gold against everyone who isn't a support, and the team gold difference.
     const carries = all.filter((p) => p.role !== "UTILITY" && !p.me);
-    const ratio = me.gold / (sum(carries.map((p) => p.gold)) / (carries.length || 1) || 1);
+    const carryGold = sum(carries.map((p) => p.gold)) / (carries.length || 1) || 1, ratio = me.gold / carryGold;
     const lead = me.gold + sum(allies.map((p) => p.gold)) - sum(enemies.map((p) => p.gold));
-    const mine = at < 3 && !wi.me ? 0 : clamp((ratio - JUDGEMENT.usualGold) / JUDGEMENT.goldSpread, -1, 1), team = clamp(lead / 5000, -1, 1);
+    let mine = at < 3 ? 0 : clamp((ratio - JUDGEMENT.usualGold) / JUDGEMENT.goldSpread, -1, 1), team = clamp(lead / JUDGEMENT.fullLead, -1, 1);
+    let myState = level(mine, JUDGEMENT.mineEdge), teamState = level(team, JUDGEMENT.teamEdge);
+    if (wi.me != null && wi.me !== myState) {
+      me.lvl = clamp(me.lvl + Math.sign(wi.me - myState), 1, 18);
+      mine = myState = wi.me;
+    }
+    if (wi.team != null && wi.team !== teamState) { teamState = wi.team; team = 0.8 * wi.team; }
     const ehp = (p) => p.hp * (1 + (p.armor + p.mr) / 200);
     const mid = all.map(ehp).sort((a, b) => a - b)[4] || 1;
     const frontline = allies.filter((p) => p.prof.tags[0] === "Tank" || ehp(p) > 1.25 * mid);
@@ -118,15 +134,15 @@ const ItemEngine = (() => {
     const shift = (d, text) => { w += d; why.push({ d, text }); };
     if (!frontline.length) shift(J.noFrontline, "No ally can stand in front, so you have to survive longer.");
     if (frontline.length >= 2) shift(J.twoFrontline, `${frontline.length} allies can front for you, so lean into damage.`);
-    if (mine > 0.25 && team >= -0.1) shift(J.aheadTogether * mine, "You're ahead and so is the team or it's even: buy damage and end it.");
-    else if (mine > 0.25) shift(J.aheadAlone * mine, "You're ahead but the team isn't: you're the win condition and the target, so don't die.");
-    else if (mine < -0.25 && team > 0.1) {
+    if (myState > 0 && teamState >= 0) shift(J.aheadTogether * mine, "You're ahead and so is the team or it's even: buy damage and end it.");
+    else if (myState > 0) shift(J.aheadAlone * mine, "You're ahead but the team isn't: you're the win condition and the target, so don't die.");
+    else if (myState < 0 && teamState > 0) {
       shift(J.behindWithLead * -mine, "The team is ahead and you aren't: be the body and the crowd control, not the carry.");
       utility = 1 + 0.4 * -mine;
-    } else if (mine < -0.25) shift(J.behindTogether * -mine, "You're behind: cheap items that work now beat expensive scaling.");
+    } else if (myState < 0) shift(J.behindTogether * -mine, "You're behind: cheap items that work now beat expensive scaling.");
     if (mine < 0) costPower += J.costPowerBehind * -mine;
 
-    return { minute: at, me, allies, enemies, mix, lead, mine, team, ratio, frontline, healing, marksmen,
+    return { minute: at, me, allies, enemies, mix, lead, mine, team, myState, teamState, ratio, carryGold, frontline, healing, marksmen,
       burst: tagShare("Assassin"), autos: clamp(marksmen + 0.4 * tagShare("Fighter") * (mix[0] > 0.4 ? 1 : 0.5), 0, 1),
       cc: sum(enemies.map((e) => e.prof.cc)), enemyHp: sum(enemies.map((e) => e.hp)) / 5, enemyMr: sum(enemies.map((e) => e.mr)) / 5,
       w: clamp(w, 0.3, 0.72), utility, costPower, why };
@@ -251,7 +267,7 @@ const ItemEngine = (() => {
     if (id === ID.steel && st.autos >= 0.2) out.push("cuts basic-attack damage");
     if (id === ID.mercs) out.push(`tenacity against ${st.enemies.slice().sort((a, b) => b.prof.cc - a.prof.cc)[0].champion} and the rest of their crowd control`);
     if (id === ID.greaves) out.push("omnivamp, which grows with takedowns");
-    if (top.fed >= 1.15 && ((s.armor && top.mix[0] > 0.5) || (s.mr && top.mix[1] > 0.5))) out.push(`${top.champion} is the fed threat`);
+    if (top.fed >= 1.15 && ((s.armor && top.mix[0] > 0.5) || (s.mr && top.mix[1] > 0.5))) out.push(`${top.champion} is their biggest threat`);
     if (!out.length) out.push(gain.off >= gain.def ? "the most damage per gold left" : "the most survivability per gold left");
     return out.slice(0, 3);
   }
