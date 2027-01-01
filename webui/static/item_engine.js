@@ -35,7 +35,9 @@ const ItemEngine = (() => {
     weight: 0.5,              // damage vs staying alive
     noFrontline: -0.07, twoFrontline: 0.06,
     aheadTogether: 0.14, aheadAlone: -0.04, behindWithLead: -0.14, behindTogether: -0.06,
-    carryNeedsDamage: 0.08,   // fully ahead, an item with no damage costs you this much
+    needsDamage: 0.03,        // an item with no damage costs Lillia this much: 3% of Emerald+ later items are like that
+    rookernUp: 0.5,           // fights where Kaenic Rookern's shield is ready; magic poke in the last 15 seconds takes it away
+    carryNeedsDamage: 0.08,   // and up to this much more when fully ahead
     costPower: 0.5, costPowerBehind: 0.8, // behind, cheap items count for more
     stasis: 0.1, stasisVsBurst: 0.3, spellShield: 0.05, spellShieldVsMagic: 0.1,
     slow: 0.06, cosmicSpeed: 0.05, cryptHeal: 0.025, swiftSpeed: 0.03, bootsHaste: 0.01,
@@ -47,6 +49,7 @@ const ItemEngine = (() => {
     // Share of teammates' magic damage that lands on enemies I have already weakened. Tuned on 1,211 Emerald+ purchases:
     // Bloodletter's is 3% of their later items when teammates deal little magic damage and 18% when they deal mostly magic.
     teamCredit: 0.3,
+    frozenTeam: 0.03,         // Frozen Heart for the whole team, against a team that only basic attacks
     clear: 0.06, clearUntil: 20, // burn items speed up camps; fades out by this minute
     usualGold: 1.05, goldSpread: 0.18, // a normal Lillia's gold against the average carry's, and how far is fully ahead
     mineEdge: 0.25, teamEdge: 0.1, fullLead: 5000, // where "ahead" starts: 9.5% more gold than the average carry; a 500 team lead
@@ -57,7 +60,7 @@ const ItemEngine = (() => {
     fedMargin: 0.15, fedGold: 500, // an enemy is fed with this much more gold than our player in the same role
     // Fitted on 979 purchases by 101 Emerald+ players, each predicted from the others: the fight alone named the item 42% of
     // the time, both together 72%, nearly all of that from the picks.
-    pickFit: 2, pickSmooth: 5, fightFit: 16, bootFit: 2,
+    pickFit: 2, pickSmooth: 5, fightFit: 12, bootFit: 2,
     closeCall: 0.9,           // alternatives within 90% of the best count as a close call
   };
 
@@ -255,7 +258,7 @@ const ItemEngine = (() => {
     if (b.has(ID.randuin)) physical *= 1 - 0.3 * st.marksmen * 0.4; // crit share of marksmen damage
     const taken = physical * (100 / (100 + b.armor)) + magic * (100 / (100 + b.mr)) + real;
     let pool = b.hp + heal * 0.7; // some healing always comes too late
-    if (b.has(ID.kaenic)) pool += 0.15 * b.hp * Math.min(1, magic * 1.5);
+    if (b.has(ID.kaenic)) pool += J.rookernUp * 0.15 * b.hp * Math.min(1, magic * 1.5);
     let survive = pool / taken;
     if (b.has(ID.zhonya)) survive *= 1 + J.stasis + J.stasisVsBurst * st.burst;
     if (b.has(ID.banshee)) survive *= 1 + J.spellShield + J.spellShieldVsMagic * st.mix[1];
@@ -264,6 +267,10 @@ const ItemEngine = (() => {
     survive *= 1 + J.speedValue * b.speed * 0.5;
     return { offence, survive, stats: b };
   }
+
+  // Teammates who already apply Grievous Wounds.
+  const WOUNDS = [3916, 3165, 3123, 3033, 3076, 3075, 6609];
+  const woundsAllies = (st) => st.allies.filter((p) => p.items.some((i) => WOUNDS.includes(i))).map((p) => p.champion);
 
   const legendaries = (data, ids) => ids.filter((i) => {
     const c = data.catalog[i];
@@ -286,7 +293,8 @@ const ItemEngine = (() => {
     if (id === ID.morello && legendaries(data, build).length >= J.woundsSlot - 1) u += J.wounds * st.wounds;
     if (id === ID.liandry || id === ID.blackfire) u += J.clear * clamp(1 - st.minute / J.clearUntil, 0, 1);
     if (id === ID.crypt) u += J.cryptHeal;
-    if (id === ID.rylai || id === ID.frozen) u += 0.015; // help the whole team
+    if (id === ID.rylai) u += 0.015; // the slow helps the whole team
+    if (id === ID.frozen) u += J.frozenTeam * st.autos; // their attackers hit everyone more slowly
     u += st.w * J.teamCredit * st.allyMagic * teamGain(st, id);
     if (id === ID.swift) u += J.swiftSpeed;
     if (id === ID.lucid) u += J.bootsHaste;
@@ -341,7 +349,7 @@ const ItemEngine = (() => {
       if (item.pick !== kind || blocked(build, id)) continue;
       const after = evaluate(data, st, build.concat(id));
       const off = Math.log(after.offence / before.offence), def = Math.log(after.survive / before.survive);
-      const util = utilityOf(data, st, build, id) - (off < 0.08 && kind === "item" ? JUDGEMENT.carryNeedsDamage * Math.max(0, st.mine) : 0);
+      const util = utilityOf(data, st, build, id) - (off < 0.08 && kind === "item" ? JUDGEMENT.needsDamage + JUDGEMENT.carryNeedsDamage * Math.max(0, st.mine) : 0);
       const value = st.w * off + (1 - st.w) * def + util;
       const ref = kind === "boots" ? 1100 : 3000;
       out.push({ id, name: item.name, cost: item.cost, off, def, util, value, score: value / Math.pow(item.cost / ref, st.costPower) });
@@ -420,6 +428,6 @@ const ItemEngine = (() => {
     return { buys: boots.length ? before + bare : seen, boots: chance };
   }
 
-  return { ID, JUDGEMENT, UPGRADED_BOOTS, situation, evaluate, rank, plan, nextChoice, addConfidence, orbCase, ownedLegendaries, ownedBoots };
+  return { ID, JUDGEMENT, UPGRADED_BOOTS, situation, evaluate, rank, plan, nextChoice, addConfidence, orbCase, woundsAllies, ownedLegendaries, ownedBoots };
 })();
 if (typeof module !== "undefined") module.exports = ItemEngine;

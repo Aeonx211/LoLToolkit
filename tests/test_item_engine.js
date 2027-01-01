@@ -96,6 +96,14 @@ const tests = {
     assert(mages.r.reasons.some((t) => t.includes("your team's magic damage")));
     assert.strictEqual(blood(["Ahri", "Karthus", "Velkoz", "Soraka"], ID.blood).r.util, 0); // a teammate already brings it
   },
+  "Frozen Heart helps the team against attackers, and teammates' anti-heal is noticed"() {
+    const util = (team) => E.rank(data, at(game(team)), open, "item").find((r) => r.id === ID.frozen).util;
+    assert(util(TEAMS.ad) > util(TEAMS.ap));
+    const g = game(TEAMS.ap);
+    assert.deepStrictEqual(E.woundsAllies(at(g)), []);
+    for (const f of g.players[0].frames) f.items = [3076];
+    assert.deepStrictEqual(E.woundsAllies(at(g)), [g.players[0].champion]);
+  },
   "after the first item boots come first, unless a full item is affordable"() {
     const lead = (items, saved) => { const st = at(game(TEAMS.ad, { items })); st.me.saved = saved; const c = E.nextChoice(data, st, []); E.addConfidence(c, {}); const all = c.ranked.concat(c.boots); return c.boots.includes(all.reduce((a, r) => (r.fight > a.fight ? r : a))); };
     assert.deepStrictEqual([lead([ID.liandry], 900), lead([ID.liandry], 3100), lead([], 900)], [true, false, false]);
