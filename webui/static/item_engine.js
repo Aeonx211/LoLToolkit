@@ -33,7 +33,6 @@ const ItemEngine = (() => {
     noFrontline: -0.07, twoFrontline: 0.06,
     aheadTogether: 0.14, aheadAlone: -0.04, behindWithLead: -0.14, behindTogether: -0.06,
     carryNeedsDamage: 0.08,   // fully ahead, an item with no damage costs you this much
-    switchMargin: 0.05, switchMinutes: 3, // the slot timeline changes its mind for a pick this much better or this lasting
     costPower: 0.5, costPowerBehind: 0.8, // behind, cheap items count for more
     stasis: 0.1, stasisVsBurst: 0.3, spellShield: 0.05, spellShieldVsMagic: 0.1,
     slow: 0.06, cosmicSpeed: 0.05, cryptHeal: 0.025, swiftSpeed: 0.03, bootsHaste: 0.01,
@@ -43,6 +42,9 @@ const ItemEngine = (() => {
     usualGold: 1.05, goldSpread: 0.18, // a normal Lillia's gold against the average carry's, and how far is fully ahead
     mineEdge: 0.25, teamEdge: 0.1, fullLead: 5000, // where "ahead" starts: 9.5% more gold than the average carry; a 500 team lead
     fedMargin: 0.15, fedGold: 500, // an enemy is fed with this much more gold than our player in the same role
+    // Fitted on 665 purchases by 66 Emerald+ players, each predicted from the others: picks alone named the item 69.5% of
+    // the time, the fight alone 23%, both 69.6% with the best-calibrated chances.
+    pickFit: 2, pickSmooth: 5,
     closeCall: 0.9,           // alternatives within 90% of the best count as a close call
   };
 
@@ -334,24 +336,16 @@ const ItemEngine = (() => {
     return { slot, owned, fixed: !!fixed, ranked: fixed ? [fixed, ...ranked.filter((r) => r !== fixed)] : ranked };
   }
 
-  // That choice from one minute to another: one pick per stretch of minutes, starting afresh whenever an item is finished.
-  function slotTimeline(data, game, whatIf, opening, from, to = game.times.length - 1) {
-    const out = [], minutes = [];
-    for (let m = from; m <= to; m++) {
-      const st = situation(data, game, m, whatIf), choice = nextChoice(data, st, opening);
-      if (choice) minutes.push({ m, st, slot: choice.slot, top: choice.ranked });
-    }
-    // A new pick needs a clear margin, or to stay on top for a few minutes; a one-minute wobble doesn't count.
-    minutes.forEach(({ m, st, slot, top }, n) => {
-      const ahead = minutes.slice(n, n + JUDGEMENT.switchMinutes);
-      const lasting = ahead.length === JUDGEMENT.switchMinutes && ahead.every((x) => x.slot === slot && x.top[0].id === top[0].id);
-      const last = out[out.length - 1], held = last && last.slot === slot && top.find((r) => r.id === last.pick.id);
-      if (held && (held === top[0] || (held.rel >= 1 - JUDGEMENT.switchMargin && !lasting))) last.to = m;
-      else out.push({ from: m, to: m, slot, pick: top[0], mix: st.mix, enemyMr: st.enemyMr, mine: st.mine, team: st.team });
-    });
-    return out;
+  // Sets `conf` on each ranked item: the chance that a high-rank Lillia in this spot buys it. Their picks for the slot
+  // (purchases: {id: [games, ...]}), nudged by how well each item fits this fight. Shares add up to 1.
+  function addConfidence(ranked, purchases) {
+    const J = JUDGEMENT, count = (r) => ((purchases || {})[r.id] || [0])[0], total = sum(ranked.map(count));
+    const weigh = (r) => Math.exp(J.pickFit * (r.rel - 1)) * (count(r) + J.pickSmooth / ranked.length) / (total + J.pickSmooth);
+    const all = sum(ranked.map(weigh)) || 1;
+    for (const r of ranked) r.conf = weigh(r) / all;
+    return total;
   }
 
-  return { ID, JUDGEMENT, UPGRADED_BOOTS, situation, evaluate, rank, plan, nextChoice, slotTimeline, ownedLegendaries, ownedBoots };
+  return { ID, JUDGEMENT, UPGRADED_BOOTS, situation, evaluate, rank, plan, nextChoice, addConfidence, ownedLegendaries, ownedBoots };
 })();
 if (typeof module !== "undefined") module.exports = ItemEngine;

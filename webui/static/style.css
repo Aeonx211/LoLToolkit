@@ -282,17 +282,20 @@ main:has(> #tab-itempath.active) { max-width: 1440px; }
 .ip-bar i { display: block; height: 100%; }
 .off { background: var(--physical); } .def { background: var(--blue); } .util { background: var(--win); }
 .phys { background: var(--physical); } .magic { background: var(--magic); } .true { background: var(--true); }
+.ip-confbar { display: flex; margin: 6px 0; border-radius: 8px; overflow: hidden; }
+.ip-confbar > div { min-width: 30px; padding: 6px 2px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; background: var(--surface-2); border-left: 1px solid var(--border); }
+.ip-confbar > div.top { background: rgba(var(--accent-rgb), .3); border-left: 0; }
+.ip-confbar .ip-icon { width: 26px; height: 26px; }
+.ip-confbar b { font-size: 12px; margin-top: 3px; }
+.ip-confbar .rest { color: var(--muted); }
+.ip-confbar small { font-size: 11px; }
+.ip-conf { margin-left: 8px; font-weight: 600; color: var(--accent); }
 .ip-legend { font-size: 12px; margin: 8px 0 2px; }
 .ip-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin: 0 4px 0 0; }
 .ip-legend i + i, .ip-legend i:not(:first-child) { margin-left: 10px; }
 .ip-rec { display: inline-block; font-size: 12px; margin: 3px 6px 0 0; padding: 1px 7px; border-radius: 9px; background: var(--surface-2); }
 .ip-rec.good { color: var(--win); } .ip-rec.bad { color: var(--loss); } .ip-rec.thin { color: var(--muted); }
 .ip-tag { margin-left: 8px; font-size: 12px; padding: 1px 7px; border-radius: 9px; background: rgba(var(--accent-rgb), .2); }
-.ip-spans { display: flex; margin: 4px 0 8px; }
-.ip-spans button { min-width: 0; padding: 4px 2px; margin-right: 2px; border-radius: 6px; display: flex; flex-direction: column; align-items: center; overflow: hidden; }
-.ip-spans button .ip-icon { width: 26px; height: 26px; max-width: 100%; object-fit: cover; }
-.ip-spans button.on { border-color: var(--accent); background: rgba(var(--accent-rgb), .18); }
-.ip-spans small { color: var(--muted); white-space: nowrap; }
 .ip-eitems { display: flex; flex-wrap: wrap; margin: 4px 0; min-height: 22px; }
 .ip-eitems > * { margin: 0 3px 3px 0; }
 .ip-what button { margin: 0 6px 4px 0; }

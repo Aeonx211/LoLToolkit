@@ -214,19 +214,24 @@ function ipPath(st, plan) {
 
 const ipSentence = (reasons) => { const t = reasons.join("; "); return `${t[0].toUpperCase()}${t.slice(1)}.`; };
 
+// One bar split by confidence, each item once; the small ones share the last block.
+function ipConfidence(all, buys, slot) {
+  const sorted = all.slice().sort((a, b) => b.conf - a.conf), shown = sorted.filter((r, n) => n === 0 || r.conf >= 0.07), rest = 1 - shown.reduce((a, r) => a + r.conf, 0);
+  return h("div", null, h("div", { class: "ip-confbar", role: "img", "aria-label": shown.map((r) => `${r.name} ${pct(r.conf)}`).join(", ") },
+    shown.map((r, n) => h("div", { class: n ? "" : "top", style: `flex:${r.conf} 1 0` }, ipItem(r.id), h("b", null, pct(r.conf)))),
+    rest >= 0.005 && h("div", { class: "rest", style: `flex:${Math.max(rest, 0.07)} 1 0` }, h("small", null, "Other"), h("b", null, pct(rest)))),
+    h("p", { class: "muted ip-note" }, buys ? `Confidence: how likely a high-rank Lillia is to buy each one here, from ${buys} of their item ${slot} purchases and how well it fits this fight.`
+      : "Confidence here comes from the fight alone: no high-rank games for this item yet."));
+}
+
 function ipNext(st) {
   const g = IP.game, opening = IP.opening ? IP_OPENING : [], choice = ItemEngine.nextChoice(IP.data, st, opening);
   const nth = (n) => ["", "1st", "2nd", "3rd", "4th", "5th"][n];
   if (!choice) return h("div", { class: "card" }, h("h3", null, "Next item"), h("p", { class: "ip-note" }, "Your build is full."));
-  const all = choice.ranked, ranked = all.slice(0, 7);
+  const high = (IP.data.evidence.high || {})[choice.slot], all = choice.ranked, buys = ItemEngine.addConfidence(all, high);
+  const ranked = all.filter((r, n) => n < 7 || r.conf >= 0.05); // never leave out something good players often buy
   for (const r of ranked) { r.wOff = st.w * r.off; r.wDef = (1 - st.w) * r.def; }
   const best = Math.max(...ranked.map((r) => r.value));
-  // The minutes spent on this slot, and how the pick moved within them.
-  const me = g.players.find((p) => p.me), count = (m) => ItemEngine.ownedLegendaries(IP.data, { me: me.frames[m] }).length;
-  let from = st.minute, to = st.minute;
-  while (from > 1 && count(from - 1) === choice.owned.length) from -= 1;
-  while (to < g.times.length - 1 && count(to + 1) === choice.owned.length) to += 1;
-  const spans = ItemEngine.slotTimeline(IP.data, g, IP.whatIf, opening, from, to), total = to - from + 1;
   // What I really finished next.
   const real = ipBuys(g).find((b) => b.minute > st.minute && ((IP.data.catalog[b.id] || {}).pick === "item" || IP.data.finished.includes(b.id))) || {};
   const realRow = all.find((r) => r.id === real.id), top = all.slice().sort((a, b) => b.score - a.score)[0], names = choice.owned.map(ipName);
@@ -234,16 +239,12 @@ function ipNext(st) {
     h("p", { class: "ip-note" }, names.length ? `You own ${names.length > 1 ? `${names.slice(0, -1).join("; ")} and ` : ""}${names[names.length - 1]}. ` : "No finished items yet. ",
       choice.fixed && `${ranked[0].name} leads because it's your usual opening${ranked[0].id === top.id ? "" : `; on its own the tool would pick ${top.name}`}. `,
       real.id ? `You bought ${ipName(real.id)}${!realRow || (choice.fixed && realRow === all[0]) ? "" : realRow === all[0] ? ", the engine's pick at this minute" : `, which scores ${pct(realRow.rel)} of the best pick at this minute`}.` : `You didn't finish a ${nth(choice.slot)} item this game.`),
-    spans.length > 1 && h("div", { class: "muted" }, `How the pick changed while you worked on your ${nth(choice.slot)} item:`),
-    spans.length > 1 && h("div", { class: "ip-spans", "aria-label": "Best next item over time" }, spans.map((sp) => h("button", {
-      type: "button", class: st.minute >= sp.from && st.minute <= sp.to ? "on" : "", style: `flex:${sp.to - sp.from + 1} 1 0`,
-      title: `${nth(sp.slot)} item: ${sp.pick.name}, ${sp.from}:00 to ${sp.to}:00`, onclick: () => { ipStop(); IP.minute = sp.from; ipUpdate(); } },
-    ipItem(sp.pick.id), (sp.to - sp.from + 1) / total > 0.25 && h("small", null, `${sp.from}–${sp.to}m`)))),
+    ipConfidence(all, buys, choice.slot),
     h("div", { class: "ip-legend muted" }, h("i", { class: "off" }), "Damage ", h("i", { class: "def" }), "Survival ", h("i", { class: "util" }), "Utility"),
     h("ol", { class: "ip-rank" }, ranked.map((r) => h("li", null, ipItem(r.id), h("div", null,
-      h("div", null, ipLabel(r.id), h("span", { class: "muted" }, ` ${r.cost}g`), r.id === real.id && h("span", { class: "ip-tag" }, "you built this")),
+      h("div", null, ipLabel(r.id), h("span", { class: "muted" }, ` ${r.cost}g`), h("span", { class: "ip-conf" }, r.conf < 0.01 ? "<1%" : pct(r.conf)), r.id === real.id && h("span", { class: "ip-tag" }, "you built this")),
       ipBar(r, best), h("div", { class: "ip-why" }, ipSentence(r.reasons)), h("div", null, ipRecord(String(choice.slot), r.id)))))),
-    h("p", { class: "muted ip-note" }, `${spans.length > 1 ? "The strip skips changes that last under three minutes, so in a close call it can differ from the list. " : ""}The order comes from a fight model, not from win rates. It is value for gold, so a shorter bar can rank higher if it's cheaper. Records show wins–losses with the item in this slot, and points above or below the win chance your gold lead gave when you bought it. Grey means under 8 games.`));
+    h("p", { class: "muted ip-note" }, `The list order comes from a fight model, not from win rates. It is value for gold, so a shorter bar can rank higher if it's cheaper. Records show wins–losses with the item in this slot, and points above or below the win chance your gold lead gave when you bought it. Grey means under 8 games.`));
 }
 
 function ipEnemies(st) {
