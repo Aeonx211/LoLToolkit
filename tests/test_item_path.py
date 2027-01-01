@@ -76,7 +76,7 @@ class NumberTests(unittest.TestCase):
         self.assertGreater(win_chance(3000, 15), win_chance(3000, 30))  # a lead means less later
 
     def test_tally(self):
-        out = tally([(True, "3", 3157, True, 0.6), (True, "3", 3157, False, 0.5), (False, "3", 3157, True, 0.5)])
+        out = tally([("mine", "3", 3157, True, 0.6), ("mine", "3", 3157, False, 0.5), ("others", "3", 3157, True, 0.5)])
         self.assertEqual(out["mine"]["3"]["3157"], [2, 1, 1.1])
         self.assertEqual(out["others"]["3"]["3157"], [1, 1, 0.5])
 

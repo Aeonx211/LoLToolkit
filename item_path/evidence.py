@@ -3,16 +3,21 @@ it was bought (a raw win rate mostly says who was already winning). Shown beside
 Rebuild after storing more games (about 15 seconds):
 
     python -m item_path.evidence
+
+Games collected by champion_stats.population become a third group, "high" (Emerald and above). Those are other people's
+games, so that part is written to data/ and not committed.
 """
 
 import json
 import math
+import os
 import sqlite3
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 from champion_stats.rows import game_row
 from data_layer import DataDragon, Store, load_settings
+from data_layer.config import ROOT
 
 from .service import ACCOUNTS, CHAMPION, RANKED
 from .states import match_states
@@ -52,39 +57,80 @@ def slot_rows(match, timeline, puuid, items):
 def _work(args):
     db_path, cache_dir, jobs = args
     store, items = Store(db_path), DataDragon(cache_dir).items()
-    return [(mine, *r) for match_id, puuid, mine in jobs for r in slot_rows(*store.get_match(match_id), puuid, items)]
+    return [(group, *r) for match_id, puuid, group in jobs for r in slot_rows(*store.get_match(match_id), puuid, items)]
 
 
 def tally(rows):
-    """{"mine" | "others": {slot: {item id: [games, wins, expected wins]}}}"""
-    out = {"mine": {}, "others": {}}
-    for mine, slot, item, won, chance in rows:
-        cell = out["mine" if mine else "others"].setdefault(slot, {}).setdefault(str(item), [0, 0, 0])
+    """{group: {slot: {item id: [games, wins, expected wins]}}}"""
+    out = {}
+    for group, slot, item, won, chance in rows:
+        cell = out.setdefault(group, {}).setdefault(slot, {}).setdefault(str(item), [0, 0, 0])
         cell[0] += 1
         cell[1] += int(won)
         cell[2] = round(cell[2] + chance, 2)
     return out
 
 
-def build(settings):
-    db = sqlite3.connect(f"{Path(settings.db_path).resolve().as_uri()}?mode=ro", uri=True)
+def _tally_games(db_path, cache_dir, jobs):
+    with ProcessPoolExecutor(WORKERS) as pool:
+        parts = pool.map(_work, [(db_path, cache_dir, jobs[i::WORKERS]) for i in range(WORKERS)])
+        return tally(r for part in parts for r in part)
+
+
+def _open(path):
+    return sqlite3.connect(f"{Path(path).resolve().as_uri()}?mode=ro", uri=True)
+
+
+def _mine(settings):
+    db = _open(settings.db_path)
     names = {a.split("#")[0].lower() for a in ACCOUNTS}
     mine = {puuid for puuid, name in db.execute("SELECT puuid, game_name FROM accounts") if name.lower() in names}
-    jobs = [(m, p, p in mine) for m, p in db.execute(
+    db.close()
+    return mine
+
+
+def build(settings):
+    db, mine = _open(settings.db_path), _mine(settings)
+    jobs = [(m, p, "mine" if p in mine else "others") for m, p in db.execute(
         "SELECT p.match_id, p.puuid FROM participants p JOIN matches m USING (match_id) WHERE p.champion_name = ? "
         "AND p.position = 'JUNGLE' AND m.queue_id IN (?, ?)", (CHAMPION, *RANKED))]
     db.close()
-    with ProcessPoolExecutor(WORKERS) as pool:
-        parts = pool.map(_work, [(settings.db_path, settings.cache_dir, jobs[i::WORKERS]) for i in range(WORKERS)])
-        return {"games": {"mine": sum(j[2] for j in jobs), "others": sum(not j[2] for j in jobs)},
-                **tally(r for part in parts for r in part)}
+    return {"games": {g: sum(j[2] == g for j in jobs) for g in ("mine", "others")},
+            **_tally_games(settings.db_path, settings.cache_dir, jobs)}
+
+
+def build_high(settings, path):
+    db, mine = _open(path), _mine(settings)
+    jobs = [(m, p, "high") for m, p in db.execute("SELECT match_id, puuid FROM focus_games") if p not in mine]
+    db.close()
+    return {"games": {"high": len(jobs)}, "players": len({j[1] for j in jobs}),
+            **_tally_games(path, settings.cache_dir, jobs)}
+
+
+def high_path():
+    return Path(os.environ.get("TOOLKIT_DATA_DIR", ROOT / "data")) / "high_elo_evidence.json"
 
 
 def load():
-    return json.loads(PATH.read_text(encoding="utf-8"))
+    evidence = json.loads(PATH.read_text(encoding="utf-8"))
+    if high_path().exists():
+        high = json.loads(high_path().read_text(encoding="utf-8"))
+        evidence["games"].update(high["games"])
+        evidence.update(high=high.get("high", {}), high_players=high["players"])
+    return evidence
+
+
+def main():
+    settings = load_settings()
+    jobs = [(PATH, lambda: build(settings))]
+    population = settings.db_path.with_name("population.db")
+    if population.exists():
+        jobs.append((high_path(), lambda: build_high(settings, population)))
+    for path, work in jobs:
+        result = work()
+        path.write_text(json.dumps(result, indent=0) + "\n", encoding="utf-8")
+        print(f"Wrote {path} ({result['games']})")
 
 
 if __name__ == "__main__":
-    result = build(load_settings())
-    PATH.write_text(json.dumps(result, indent=0) + "\n", encoding="utf-8")
-    print(f"Wrote {PATH} ({result['games']})")
+    main()

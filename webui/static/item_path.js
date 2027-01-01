@@ -155,7 +155,7 @@ function ipTogglePlay() {
 // "mine 20-11, +8 vs expected": how an item has done in this slot.
 function ipRecord(slot, id) {
   const ev = IP.data.evidence, out = [];
-  for (const [key, who] of [["mine", "You"], ["others", "Other Lillias"]]) {
+  for (const [key, who] of [["mine", "You"], ["high", "Emerald+"], ["others", "Other Lillias"]]) {
     const c = ((ev[key] || {})[slot] || {})[id];
     if (!c) continue;
     const diff = Math.round((100 * (c[1] - c[2])) / c[0]);
@@ -182,7 +182,7 @@ function ipPath(st, plan) {
   const boots = h("li", { class: plan.boots ? "owned" : "" }, ipItem(bootId), h("div", null, ipLabel(bootId),
     h("div", { class: "muted" }, plan.boots
       ? (bestBoots.id === plan.boots ? "Boots, owned. Right pair for this game." : `Boots, owned. The engine prefers ${bestBoots.name}: ${bestBoots.reasons[0]}.`)
-      : `${when}. ${ipSentence(bootRow.reasons)}`)));
+      : `${when}. ${ipSentence(bootRow.reasons)}`), h("div", null, ipRecord("boots", bootId))));
   plan.path.forEach((p, n) => slots.push(h("li", { class: n === 0 ? "next" : "" }, ipItem(p.pick.id), h("div", null,
     ipLabel(p.pick.id), h("span", { class: "muted" }, ` ${p.pick.cost}g`),
     h("div", { class: "ip-why" }, `${p.fixed ? "Your opening. " : ""}${ipSentence(p.pick.reasons)}`),
