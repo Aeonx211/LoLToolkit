@@ -8,7 +8,7 @@ from pathlib import Path
 
 from item_path.service import attack_stats
 from item_path.catalog import item_about
-from item_path.evidence import boots_order, tally, unfinished, win_chance
+from item_path.evidence import boots_order, magic_share, tally, unfinished, win_chance
 from item_path.export import build_html
 from item_path.profiles import load as load_profiles, summarize
 from item_path.states import inventories, match_states, pet_of
@@ -98,6 +98,13 @@ class NumberTests(unittest.TestCase):
         self.assertIsNone(unfinished([3916], [], items))  # the Orb is often kept as it is
         self.assertIsNone(unfinished([1052], [], items))  # too little to tell
         self.assertIsNone(unfinished([3191], [3157], items))  # she has that one already
+
+    def test_magic_share(self):
+        player = lambda champion, dmg, ally=False: {"champion": champion, "ally": ally, "frames": [{"dmg": [0, 0, 0]}, {"dmg": dmg}]}
+        players = [player("Zed", [4000, 0, 0]), player("New", [0, 4000, 0]), player("Ahri", [0, 9000, 0], ally=True)]
+        profiles = {"Zed": {"mix": [1, 0, 0]}}
+        self.assertEqual(magic_share(players, 0, profiles), 0.25)  # nothing dealt yet: what they usually do
+        self.assertEqual(magic_share(players, 1, profiles), 0.375)
 
     def test_attack_stats(self):
         items = {"3031": {"stats": {"FlatCritChanceMod": 0.25}}, "3124": {"stats": {"PercentAttackSpeedMod": 0.25}}, "3157": {"stats": {}}, "1": {}}

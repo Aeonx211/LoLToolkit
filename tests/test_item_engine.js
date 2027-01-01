@@ -173,6 +173,10 @@ const tests = {
     assert.strictEqual(E.addConfidence(b, undefined).buys, 0);
     const ud = (group) => { const c = E.nextChoice(data, at(game(TEAMS.ad, { items: [...open, ID.steel] })), open), sure = E.addConfidence(c, group); return [sure.unfinished, sure.buys, c.ranked.find((r) => r.id === ID.rylai).conf]; };
     const [none, some] = [ud({ 3: { [ID.zhonya]: [20, 10, 10] } }), ud({ 3: { [ID.zhonya]: [20, 10, 10] }, "parts@3": { [ID.rylai]: [10, 4, 0] } })];
+    const byMagic = { boots: { [ID.mercs]: [50, 0, 0], [ID.steel]: [50, 0, 0] }, "boots|20": { [ID.steel]: [45, 0, 0], [ID.mercs]: [5, 0, 0] }, "boots|80": { [ID.mercs]: [45, 0, 0], [ID.steel]: [5, 0, 0] } };
+    const boot = (team, group) => { const c = E.nextChoice(data, at(game(team, { items: [ID.liandry] })), open); E.addConfidence(c, { ...group, "boots@2": { [ID.mercs]: [50, 0, 0] } }); return (id) => c.boots.find((r) => r.id === id).conf; };
+    const [vsMagic, vsPhysical, flat] = [boot(TEAMS.ap, byMagic), boot(TEAMS.ad, byMagic), boot(TEAMS.ap, { boots: byMagic.boots })];
+    assert(vsMagic(ID.mercs) > flat(ID.mercs) && vsPhysical(ID.steel) > vsPhysical(ID.mercs), "boots follow games like this one");
     assert(some[0] === 10 && some[1] === none[1] && some[2] > none[2], "unfinished items count as picks");
     assert(b.ranked[0].conf > b.ranked[b.ranked.length - 1].conf);
     // No boots yet: they take their share of the same 100%, and the likeliest pair leads them.

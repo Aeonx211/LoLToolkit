@@ -21,6 +21,7 @@ from data_layer import DataDragon, Store, load_settings
 from data_layer.config import ROOT
 
 from .catalog import LEGENDARIES
+from .profiles import load as load_profiles
 from .service import ACCOUNTS, CHAMPION, OBLIVION_ORB, RANKED
 from .states import match_states
 
@@ -30,6 +31,7 @@ FULL_ITEM = 2800  # the same number as JUDGEMENT.fullItem in item_engine.js
 # An unfinished item counts when its parts are worth this much and beat the next best guess by this much: on high-rank
 # purchases from the third on, such a guess made 1 or 3 minutes early named the right item about 91% of the time.
 PARTS_MIN, PARTS_LEAD = 800, 300
+PROFILE_DAMAGE = 4000  # the same number as JUDGEMENT.profileDamage in item_engine.js
 # P(win) = 1 / (1 + e^-(slope * lead)), lead in thousands of gold. Fitted on 1,763 stored games in January 2027.
 LEAD_SLOPE, LEAD_SLOPE_PER_10_MIN = 0.3885, -0.0505
 
@@ -76,9 +78,20 @@ def unfinished(held, owned, items):
     return worth[0][1]
 
 
-def slot_rows(match, timeline, puuid, items):
-    """[(slot, item id, won, win chance at purchase)] for one game; slot is "1".."5", "boots", "pet" or
-    one of boots_order's."""
+def magic_share(players, minute, profiles):
+    """The magic part of the enemy team's damage at that minute, as magicShare in item_engine.js works it out."""
+    magic = total = 0
+    for p in players:
+        if not p["ally"]:
+            dealt = p["frames"][minute]["dmg"]
+            magic += PROFILE_DAMAGE * profiles.get(p["champion"], {"mix": [0.5, 0.5, 0]})["mix"][1] + dealt[1]
+            total += PROFILE_DAMAGE + sum(dealt)
+    return magic / total if total else 0.5
+
+
+def slot_rows(match, timeline, puuid, items, profiles=None):
+    """[(slot, item id, won, win chance at purchase)] for one game; slot is "1".."5", "boots", "pet", one of boots_order's,
+    "parts@N" for an unfinished Nth item, or with profiles "boots|55" for boots bought against about 55% magic damage."""
     row, states = game_row(match, timeline, puuid, items), match_states(match, timeline, puuid, items)
     if not row or not states:
         return []
@@ -93,6 +106,8 @@ def slot_rows(match, timeline, puuid, items):
         minute = min(int(bought[item]), len(states["times"]) - 1)
         lead = sum((1 if p["ally"] else -1) * p["frames"][minute]["gold"] for p in states["players"])
         out.append((slot, item, row["win"], win_chance(lead, minute)))
+        if slot == "boots" and profiles is not None:
+            out.append((f"boots|{5 * round(20 * magic_share(states['players'], minute, profiles))}", item, row["win"], 0))
     going_for = unfinished(mine[-1]["items"], row["items"], items) if len(row["items"]) < 5 else None
     if going_for:  # the game ended first, so this says what she was buying, not how it did
         out.append((f"parts@{len(row['items']) + 1}", going_for, row["win"], 0))
@@ -101,8 +116,8 @@ def slot_rows(match, timeline, puuid, items):
 
 def _work(args):
     db_path, cache_dir, jobs = args
-    store, items = Store(db_path), DataDragon(cache_dir).items()
-    return [(group, *r) for match_id, puuid, group in jobs for r in slot_rows(*store.get_match(match_id), puuid, items)
+    store, items, profiles = Store(db_path), DataDragon(cache_dir).items(), load_profiles()
+    return [(group, *r) for match_id, puuid, group in jobs for r in slot_rows(*store.get_match(match_id), puuid, items, profiles if group == "high" else None)
             if group == "high" or not r[0].startswith("parts@")]  # only the high-rank bar uses those
 
 

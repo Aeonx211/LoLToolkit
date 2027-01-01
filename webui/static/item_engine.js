@@ -59,7 +59,10 @@ const ItemEngine = (() => {
     mineEdge: 0.25, teamEdge: 0.1, fullLead: 5000, // where "ahead" starts: 9.5% more gold than the average carry; a 500 team lead
     critSoon: 0.2,            // whoever has started on crit has about this much more six minutes later; whoever hasn't rarely starts
     carryFocus: 0.3,          // how far the damage I expect to take moves from the team average to the fed carry
-    usualMinutes: 10, carryShare: 0.35, carryLean: -0.06, // a fed enemy with this share of the threat is a carry to survive
+    // High-rank boots count for more the closer the enemy's magic damage was to this game's. On 967 purchases by players it
+    // hadn't seen, the top guess was right 39% of the time, up from 36%. The same for items predicted no better.
+    likeWidth: 0.1, likeSmooth: 20,
+    profileDamage: 4000, usualMinutes: 10, carryShare: 0.35, carryLean: -0.06, // a fed enemy with this share of the threat is a carry to survive
     // After the first item, boots come before the next one unless she has a full item's worth of gold and parts: Emerald+
     // Lillias with less finished boots first 182 times in 193. The fight can't see that, so it discounts items by bootsWait.
     fullItem: 2800, bootsWait: 0.35,
@@ -127,7 +130,7 @@ const ItemEngine = (() => {
     // Damage a minute and its mix: what the champion usually deals, moving to what this one really deals as the game goes
     // on. On 1,437 moments this predicted the next 6 minutes' damage better than the champion's average did.
     for (const p of all) {
-      const J = JUDGEMENT, prior = 4000, seen = sum(p.dmg);
+      const J = JUDGEMENT, prior = J.profileDamage, seen = sum(p.dmg);
       p.rate = (p.prof.dpm * J.usualMinutes + seen) / (J.usualMinutes + at);
       p.mix = p.prof.mix.map((share, n) => (share * prior + p.dmg[n]) / (prior + seen));
     }
@@ -135,6 +138,10 @@ const ItemEngine = (() => {
     for (const p of allies) p.share = p.rate / allyRate;
     const allyMix = [0, 1, 2].map((n) => sum(allies.map((p) => p.share * p.mix[n])));
     const allyMagic = (allyRate * allyMix[1]) / Math.max(me.rate, 1); // teammates' magic damage, in multiples of all of mine
+
+    // How much of their damage is magic, whoever deals it: for finding high-rank games like this one.
+    const weight = (e) => JUDGEMENT.profileDamage + sum(e.dmg);
+    const magicShare = sum(enemies.map((e) => e.mix[1] * weight(e))) / (sum(enemies.map(weight)) || 1);
 
     const avgGold = sum(enemies.map((e) => e.gold)) / enemies.length || 1;
     for (const e of enemies) {
@@ -198,7 +205,7 @@ const ItemEngine = (() => {
     } else if (myState < 0) shift(J.behindTogether * -mine, "You're behind: cheap items that work now beat expensive scaling.");
     if (mine < 0) costPower += J.costPowerBehind * -mine;
 
-    return { minute: at, me, allies, allyMix, allyMagic, enemies, mix, lead, mine, team, myState, teamState, ratio, carryGold, fedCarry, frontline, healing, wounds, crits,
+    return { minute: at, me, allies, allyMix, allyMagic, enemies, mix, magicShare, lead, mine, team, myState, teamState, ratio, carryGold, fedCarry, frontline, healing, wounds, crits,
       burst: tagShare("Assassin"), autos,
       cc: sum(enemies.map((e) => e.prof.cc)), enemyHp: sum(enemies.map((e) => e.hp)) / 5, enemyMr: sum(enemies.map((e) => e.mr)) / 5,
       w: clamp(w, 0.3, 0.72), utility, costPower, why };
@@ -428,13 +435,22 @@ const ItemEngine = (() => {
     const planned = slot <= (opening || []).length && opening.find((i) => !owned.includes(i) && data.catalog[i]);
     const fixed = planned ? ranked.find((r) => r.id === planned) : null;
     const rich = (st.me.saved || 0) >= JUDGEMENT.fullItem;
-    return { slot, owned, boots, rich, bootsFirst: boots.length > 0 && owned.length > 0 && !rich, fixed: !!fixed, ranked: fixed ? [fixed, ...ranked.filter((r) => r !== fixed)] : ranked };
+    return { slot, owned, boots, rich, magicShare: st.magicShare, bootsFirst: boots.length > 0 && owned.length > 0 && !rich, fixed: !!fixed, ranked: fixed ? [fixed, ...ranked.filter((r) => r !== fixed)] : ranked };
   }
 
   // Sets `conf` on each option of a nextChoice: the chance that a high-rank Lillia in this spot finishes it next. Their
   // picks (group: one group of the evidence), nudged by how well each option fits this fight. Also sets `fight`, the same
   // chance from the fight alone. Each adds up to 1 over items and boots. Returns { buys, boots }: how many purchases that
   // rests on, and the chance that boots come next.
+  // Boots bought by high-rank players, leaning toward games with a similar share of magic damage: same total, moved around.
+  function bootsLikeThis(g, ids, magicShare) {
+    const J = JUDGEMENT, bins = Object.keys(g).filter((k) => k.startsWith("boots|")), n = (cell, id) => ((cell || {})[id] || [0])[0];
+    const total = sum(ids.map((id) => n(g.boots, id)));
+    if (!bins.length || !total || magicShare == null) return g.boots;
+    const near = bins.map((k) => [g[k], Math.exp(-0.5 * Math.pow((Number(k.slice(6)) / 100 - magicShare) / J.likeWidth, 2))]);
+    const like = ids.map((id) => sum(near.map(([cell, w]) => w * n(cell, id)))), all = sum(like);
+    return Object.fromEntries(ids.map((id, i) => [id, [(total * (like[i] + (J.likeSmooth * n(g.boots, id)) / total)) / (all + J.likeSmooth)]]));
+  }
   function addConfidence(choice, group) {
     const J = JUDGEMENT, { slot, ranked, boots } = choice, g = group || {}, all = ranked.concat(boots);
     const count = (cell) => sum(Object.values(cell || {}).map((c) => c[0]));
@@ -451,7 +467,7 @@ const ItemEngine = (() => {
     const cell = { ...g[slot] }, parts = g[`parts@${slot}`] || {};
     for (const id of Object.keys(parts)) cell[id] = [((cell[id] || [0])[0]) + parts[id][0]];
     const unfinished = sum(ranked.map((r) => (parts[r.id] || [0])[0])), seen = share(ranked, cell, J.pickFit, 1 - chance) - unfinished;
-    share(boots, g.boots, J.bootFit, chance);
+    share(boots, bootsLikeThis(g, boots.map((r) => r.id), choice.magicShare), J.bootFit, chance);
     const score = (r) => r.score * (choice.bootsFirst && !boots.includes(r) ? J.bootsWait : 1);
     const top = Math.max(...all.map(score)), fit = (r) => Math.exp(J.fightFit * (score(r) / top - 1)), fits = sum(all.map(fit)) || 1;
     for (const r of all) r.fight = fit(r) / fits;
