@@ -88,6 +88,14 @@ const tests = {
       assert(rel(12, ID.liandry, []) >= rel(4, ID.liandry, []));
     } finally { J.fightSeconds = was; }
   },
+  "Bloodletter's is worth more with teammates who deal magic damage"() {
+    const blood = (champions, item) => { const g = game(TEAMS.ad, { mr: 80 }); g.players.filter((p) => p.ally && !p.me).forEach((p, n) => { p.champion = champions[n]; if (item) for (const f of p.frames) f.items = [item]; });
+      const st = at(g); return { st, r: E.rank(data, st, open, "item").find((r) => r.id === ID.blood) }; };
+    const mages = blood(["Ahri", "Karthus", "Velkoz", "Soraka"]), fighters = blood(["Zed", "Talon", "Jinx", "Garen"]);
+    assert(mages.st.allyMix[1] > 0.6 && fighters.st.allyMix[1] < 0.3 && mages.r.util > 2 * fighters.r.util);
+    assert(mages.r.reasons.some((t) => t.includes("your team's magic damage")));
+    assert.strictEqual(blood(["Ahri", "Karthus", "Velkoz", "Soraka"], ID.blood).r.util, 0); // a teammate already brings it
+  },
   "after the first item boots come first, unless a full item is affordable"() {
     const lead = (items, saved) => { const st = at(game(TEAMS.ad, { items })); st.me.saved = saved; const c = E.nextChoice(data, st, []); E.addConfidence(c, {}); const all = c.ranked.concat(c.boots); return c.boots.includes(all.reduce((a, r) => (r.fight > a.fight ? r : a))); };
     assert.deepStrictEqual([lead([ID.liandry], 900), lead([ID.liandry], 3100), lead([], 900)], [true, false, false]);

@@ -44,6 +44,9 @@ const ItemEngine = (() => {
     // 48 games with a fed healer and 1 of 32 without. The Orb cuts as much as Morellonomicon, so only from woundsSlot on,
     // when item slots run short, does the full item get credit for it.
     wounds: 0.08, woundsFrom: 20, woundsFull: 35, woundsSlot: 5, orbFrom: 0.5,
+    // Share of teammates' magic damage that lands on enemies I have already weakened. Tuned on 1,211 Emerald+ purchases:
+    // Bloodletter's is 3% of their later items when teammates deal little magic damage and 18% when they deal mostly magic.
+    teamCredit: 0.3,
     clear: 0.06, clearUntil: 20, // burn items speed up camps; fades out by this minute
     usualGold: 1.05, goldSpread: 0.18, // a normal Lillia's gold against the average carry's, and how far is fully ahead
     mineEdge: 0.25, teamEdge: 0.1, fullLead: 5000, // where "ahead" starts: 9.5% more gold than the average carry; a 500 team lead
@@ -112,16 +115,22 @@ const ItemEngine = (() => {
       if (o.mr) e.mr += 45;
     });
 
+    // Damage a minute and its mix: what the champion usually deals, moving to what this one really deals as the game goes
+    // on. On 1,437 moments this predicted the next 6 minutes' damage better than the champion's average did.
+    for (const p of all) {
+      const J = JUDGEMENT, prior = 4000, seen = sum(p.dmg);
+      p.rate = (p.prof.dpm * J.usualMinutes + seen) / (J.usualMinutes + at);
+      p.mix = p.prof.mix.map((share, n) => (share * prior + p.dmg[n]) / (prior + seen));
+    }
+    const allyRate = sum(allies.map((p) => p.rate)) || 1;
+    for (const p of allies) p.share = p.rate / allyRate;
+    const allyMix = [0, 1, 2].map((n) => sum(allies.map((p) => p.share * p.mix[n])));
+    const allyMagic = (allyRate * allyMix[1]) / Math.max(me.rate, 1); // teammates' magic damage, in multiples of all of mine
+
     const avgGold = sum(enemies.map((e) => e.gold)) / enemies.length || 1;
     for (const e of enemies) {
       e.fed = e.gold / avgGold;
-      // What the champion usually deals, moving to what this one really deals as the game goes on. On 1,437 moments this
-      // predicted the next 6 minutes' damage better than the champion's average did.
-      const J = JUDGEMENT, rate = (e.prof.dpm * J.usualMinutes + sum(e.dmg)) / (J.usualMinutes + at);
-      e.threat = rate * Math.pow(e.fed, 1.5);
-      // Real damage so far, steadied by what the champion usually deals until there is enough of it.
-      const prior = 4000, seen = sum(e.dmg);
-      e.mix = e.prof.mix.map((share, n) => (share * prior + e.dmg[n]) / (prior + seen));
+      e.threat = e.rate * Math.pow(e.fed, 1.5);
       e.healScore = e.prof.heal + Math.min(data.healing.item_cap,
         data.healing.item_weight * e.items.filter((i) => data.healing.items.includes(i)).length);
     }
@@ -167,7 +176,7 @@ const ItemEngine = (() => {
     } else if (myState < 0) shift(J.behindTogether * -mine, "You're behind: cheap items that work now beat expensive scaling.");
     if (mine < 0) costPower += J.costPowerBehind * -mine;
 
-    return { minute: at, me, allies, enemies, mix, lead, mine, team, myState, teamState, ratio, carryGold, fedCarry, frontline, healing, wounds, marksmen,
+    return { minute: at, me, allies, allyMix, allyMagic, enemies, mix, lead, mine, team, myState, teamState, ratio, carryGold, fedCarry, frontline, healing, wounds, marksmen,
       burst: tagShare("Assassin"), autos: clamp(marksmen + 0.4 * tagShare("Fighter") * (mix[0] > 0.4 ? 1 : 0.5), 0, 1),
       cc: sum(enemies.map((e) => e.prof.cc)), enemyHp: sum(enemies.map((e) => e.hp)) / 5, enemyMr: sum(enemies.map((e) => e.mr)) / 5,
       w: clamp(w, 0.3, 0.72), utility, costPower, why };
@@ -263,13 +272,22 @@ const ItemEngine = (() => {
   const healers = (st) => st.enemies.filter((e) => e.healScore >= 0.25).sort((a, b) => b.healScore - a.healScore)
     .slice(0, 2).map((e) => e.champion).join(" and ") || "their team";
 
+  // How much more magic damage teammates deal because of my Bloodletter's Curse; nothing if one of them already has it.
+  // Abyssal Mask would help them too, but only right next to me, and crediting it ranked it far above what Emerald+
+  // Lillias buy (under 1%).
+  function teamGain(st, id) {
+    if (id !== ID.blood || st.allies.some((p) => p.items.includes(id))) return 0;
+    return Math.log((100 + st.enemyMr) / (100 + st.enemyMr * (1 - 0.3 * 0.75)));
+  }
+
   function utilityOf(data, st, build, id) {
     const J = JUDGEMENT;
     let u = 0;
     if (id === ID.morello && legendaries(data, build).length >= J.woundsSlot - 1) u += J.wounds * st.wounds;
     if (id === ID.liandry || id === ID.blackfire) u += J.clear * clamp(1 - st.minute / J.clearUntil, 0, 1);
     if (id === ID.crypt) u += J.cryptHeal;
-    if (id === ID.rylai || id === ID.abyssal || id === ID.blood || id === ID.frozen) u += 0.015; // help the whole team
+    if (id === ID.rylai || id === ID.frozen) u += 0.015; // help the whole team
+    u += st.w * J.teamCredit * st.allyMagic * teamGain(st, id);
     if (id === ID.swift) u += J.swiftSpeed;
     if (id === ID.lucid) u += J.bootsHaste;
     if (id === ID.mercs) u += J.tenacityPerCc * st.cc;
@@ -284,6 +302,10 @@ const ItemEngine = (() => {
     if (s.armor && st.mix[0] >= 0.45) out.push(`${pct(st.mix[0])} of their damage is physical`);
     if (s.mr && st.mix[1] >= 0.4) out.push(`${pct(st.mix[1])} of their damage is magic`);
     if ((id === ID.void || id === ID.crypt || id === ID.blood || id === ID.abyssal) && st.enemyMr >= 50) out.push(`they average ${Math.round(st.enemyMr)} magic resist`);
+    if (teamGain(st, id) > 0 && st.allyMagic >= 0.5) {
+      const mages = st.allies.filter((p) => p.mix[1] >= 0.5).sort((a, b) => b.rate * b.mix[1] - a.rate * a.mix[1]).slice(0, 2).map((p) => p.champion);
+      out.push(`your team's magic damage hits harder too${mages.length ? ` (${mages.join(" and ")})` : ""}`);
+    }
     if ((id === ID.shadow || id === ID.sorc) && st.enemyMr < 50) out.push(`they average only ${Math.round(st.enemyMr)} magic resist, so flat penetration bites`);
     if (id === ID.liandry) out.push(`burns max health, and they average ${Math.round(st.enemyHp)}`);
     if (id === ID.rabadon) out.push(`multiplies the ${Math.round(buildStats(data, st, build).ap)} ability power you'd already have`);

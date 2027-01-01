@@ -269,15 +269,16 @@ function ipNext(st) {
     h("p", { class: "muted ip-note" }, `The list order comes from a fight model, not from win rates. It is value for gold, so a shorter bar can rank higher if it's cheaper. Records show wins–losses with the item in this slot (boots: in any slot), and points above or below the win chance your gold lead gave when you bought it. Grey means under 8 games.`));
 }
 
+const ipMixBar = (mix) => h("div", { class: "ip-bar mix", title: `${pct(mix[0])} physical, ${pct(mix[1])} magic, ${pct(mix[2])} true` },
+  h("i", { class: "phys", style: `width:${100 * mix[0]}%` }), h("i", { class: "magic", style: `width:${100 * mix[1]}%` }), h("i", { class: "true", style: `width:${100 * mix[2]}%` }));
+
 function ipEnemies(st) {
   const set = (i, patch) => {
     IP.whatIf.enemies[i] = Object.assign({}, IP.whatIf.enemies[i], patch);
     ipUpdate();
   };
-  const mixBar = (mix) => h("div", { class: "ip-bar mix", title: `${pct(mix[0])} physical, ${pct(mix[1])} magic, ${pct(mix[2])} true` },
-    h("i", { class: "phys", style: `width:${100 * mix[0]}%` }), h("i", { class: "magic", style: `width:${100 * mix[1]}%` }), h("i", { class: "true", style: `width:${100 * mix[2]}%` }));
   return h("div", { class: "card" }, h("h3", null, "Their team"),
-    h("div", { class: "ip-mixhead" }, mixBar(st.mix), h("div", { class: "muted" },
+    h("div", { class: "ip-mixhead" }, ipMixBar(st.mix), h("div", { class: "muted" },
       `${pct(st.mix[0])} physical, ${pct(st.mix[1])} magic, ${pct(st.mix[2])} true. Average ${Math.round(st.enemyHp)} health, ${Math.round(st.enemyMr)} magic resist.`)),
     h("p", { class: "muted ip-note" }, "Fed means at least 15% and 500 gold more than your player in the same role; shut down is the reverse. This follows the game. Click one to pin it."),
     h("ul", { class: "ip-enemies" }, st.enemies.map((e) => h("li", null, ipChamp(e.champion),
@@ -287,6 +288,20 @@ function ipEnemies(st) {
         h("div", { class: "ip-what" },
           ipStates("", IP_FED, e.state, e.override.state, (v) => set(e.index, { state: v })),
           h("button", { type: "button", class: `small${e.override.mr ? " on" : ""}`, "aria-pressed": String(!!e.override.mr), title: "What if they finish a 45 magic resist item", onclick: () => set(e.index, { mr: !e.override.mr }) }, "+45 MR")))))));
+}
+
+function ipTeam(st) {
+  const kind = (mix) => (mix[1] >= 0.6 ? "mostly magic" : mix[0] >= 0.6 ? "mostly physical" : "mixed");
+  const magic = st.allyMix[1];
+  return h("div", { class: "card" }, h("h3", null, "Your team"),
+    h("div", { class: "ip-mixhead" }, ipMixBar(st.allyMix), h("div", { class: "muted" },
+      `Without you: ${pct(st.allyMix[0])} physical, ${pct(magic)} magic, ${pct(st.allyMix[2])} true.`)),
+    h("p", { class: "muted ip-note" }, magic >= 0.5 ? "Your teammates deal mostly magic damage, so Bloodletter's Curse helps them a lot."
+      : magic >= 0.35 ? "A fair share of their damage is magic, so Bloodletter's Curse helps them too." : "They deal little magic damage, so Bloodletter's Curse is mostly for you."),
+    h("ul", { class: "ip-enemies" }, st.allies.map((p) => h("li", null, ipChamp(p.champion),
+      h("div", { class: "ip-ebody" },
+        h("div", null, h("b", null, champName(p.champion)), h("span", { class: "muted" }, ` ${p.kda.join("/")} · ${kfmt(p.gold)} gold · ${pct(p.share)} of their damage, ${kind(p.mix)}`)),
+        h("div", { class: "ip-eitems" }, p.items.map((i) => ipItem(i, "small"))))))));
 }
 
 function ipRead(st) {
@@ -370,7 +385,7 @@ function ipUpdate() {
     ipSegment("Opening", [[true, "Liandry's, Riftmaker"], [false, "Engine's choice"]], IP.opening, (v) => { IP.opening = v; ipUpdate(); }),
     changed && h("button", { type: "button", class: "small", onclick: () => { IP.whatIf = { enemies: {} }; ipUpdate(); } }, "Back to the real game"),
     h("p", { class: "muted ip-note ip-rules" }, "These follow the game as you drag. Lillia usually has about 5% more gold than the average carry (everyone but supports), so you count as ahead from 10% more and behind below level. Your team counts as ahead or behind past 500 gold. Click one to pin it as a what-if, and click it again to let go."));
-  fill($("#ip-body"), h("div", { class: "ip-cols" }, h("div", null, ipPath(st, plan), ipRead(st), ipPets(st)), h("div", null, ipNext(st)), h("div", null, ipEnemies(st))));
+  fill($("#ip-body"), h("div", { class: "ip-cols" }, h("div", null, ipPath(st, plan), ipRead(st), ipPets(st)), h("div", null, ipNext(st)), h("div", null, ipEnemies(st), ipTeam(st))));
 }
 
 // ---------- web UI only ----------
