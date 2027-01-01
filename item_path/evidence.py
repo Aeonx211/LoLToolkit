@@ -102,10 +102,11 @@ def build(settings):
 
 def build_high(settings, path):
     db, mine = _open(path), _mine(settings)
-    jobs = [(m, p, "high") for m, p, tier in db.execute("SELECT match_id, puuid, tier FROM focus_games")
-            if p not in mine and tier in MIX]
+    games = [r for r in db.execute("SELECT match_id, puuid, tier FROM focus_games") if r[1] not in mine and r[2] in MIX]
+    jobs = [(m, p, "high") for m, p, _ in games]
     db.close()
     return {"games": {"high": len(jobs)}, "players": len({j[1] for j in jobs}),
+            "tiers": {t: sum(g[2] == t for g in games) for t in MIX},
             **_tally_games(path, settings.cache_dir, jobs)}
 
 
@@ -118,7 +119,7 @@ def load():
     if high_path().exists():
         high = json.loads(high_path().read_text(encoding="utf-8"))
         evidence["games"].update(high["games"])
-        evidence.update(high=high.get("high", {}), high_players=high["players"])
+        evidence.update(high=high.get("high", {}), high_players=high["players"], high_tiers=high["tiers"])
     return evidence
 
 

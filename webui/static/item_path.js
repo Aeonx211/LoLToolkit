@@ -281,6 +281,16 @@ function ipPets(st) {
     h("p", { class: "muted ip-note" }, "Records only. The pet isn't part of the item scores yet."));
 }
 
+// Who the three records stand for, so a small or lopsided sample is plain to see.
+function ipSources() {
+  const ev = IP.data.evidence, tiers = Object.entries(ev.high_tiers || {}).filter(([, n]) => n);
+  return h("div", { class: "card" }, h("h3", null, "Whose records these are"), h("ul", { class: "ip-list" },
+    h("li", null, h("b", null, "You: "), `${ev.games.mine} games on both accounts.`),
+    ev.games.high && h("li", null, h("b", null, "Emerald+: "), `${ev.games.high} games by ${ev.high_players} players (`,
+      tiers.map(([t, n]) => `${n} ${t[0]}${t.slice(1).toLowerCase()}`).join(", "), `).${ev.games.high < 200 ? " Still a small sample, so don't pick items from it yet." : ""}`),
+    h("li", null, h("b", null, "Other Lillias: "), `${ev.games.others} older games, more than half from one player.`)));
+}
+
 // What the player's own games say, independent of the open match.
 function ipLessons() {
   const ev = IP.data.evidence.mine["3"] || {}, groups = { "Ability power items": [0, 0, 0], "Jak'Sho": [0, 0, 0], "Magic resist only": [0, 0, 0], "Armor only": [0, 0, 0] };
@@ -306,7 +316,7 @@ function ipRender() {
   if (!IP.data) return;
   if (!IP.game) return fill(out, h("p", null, "No ranked Lillia games found for this account."));
   const scrolled = $(".ip-matches", out) ? $(".ip-matches", out).scrollTop : null;
-  fill(out, ipMatches(), ipTimeline(), h("div", { class: "ip-controls", id: "ip-controls" }), h("div", { id: "ip-body" }), ipLessons());
+  fill(out, ipMatches(), ipTimeline(), h("div", { class: "ip-controls", id: "ip-controls" }), h("div", { id: "ip-body" }), ipSources(), ipLessons());
   // Keep the game list where it was; on first load, bring the open game into view.
   const list = $(".ip-matches", out), on = $(".ip-match.on", list);
   list.scrollTop = scrolled !== null ? scrolled : on.offsetTop - list.offsetTop - 60;
