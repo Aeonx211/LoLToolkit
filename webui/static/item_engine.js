@@ -33,7 +33,7 @@ const ItemEngine = (() => {
     noFrontline: -0.07, twoFrontline: 0.06,
     aheadTogether: 0.14, aheadAlone: -0.04, behindWithLead: -0.14, behindTogether: -0.06,
     carryNeedsDamage: 0.08,   // fully ahead, an item with no damage costs you this much
-    switchMargin: 0.05,       // the slot timeline changes its mind only for a pick this much better
+    switchMargin: 0.05, switchMinutes: 3, // the slot timeline changes its mind for a pick this much better or this lasting
     costPower: 0.5, costPowerBehind: 0.8, // behind, cheap items count for more
     stasis: 0.1, stasisVsBurst: 0.3, spellShield: 0.05, spellShieldVsMagic: 0.1,
     slow: 0.06, cosmicSpeed: 0.05, cryptHeal: 0.025, swiftSpeed: 0.03, bootsHaste: 0.01,
@@ -349,14 +349,19 @@ const ItemEngine = (() => {
 
   // The third slot over the whole game, as if the first two were the opening: one pick per stretch of minutes.
   function slotTimeline(data, game, whatIf, opening, from) {
-    const out = [];
+    const out = [], minutes = [];
     for (let m = from; m < game.times.length; m++) {
       const st = situation(data, game, m, whatIf), boots = ownedBoots(data, st);
-      const top = rank(data, st, opening.concat(boots || rank(data, st, opening, "boots")[0].id), "item");
-      const last = out[out.length - 1], held = last && top.find((r) => r.id === last.pick.id);
-      if (held && held.rel >= 1 - JUDGEMENT.switchMargin) last.to = m;
-      else out.push({ from: m, to: m, pick: top[0], mix: st.mix, enemyMr: st.enemyMr, mine: st.mine, team: st.team });
+      minutes.push({ m, st, top: rank(data, st, opening.concat(boots || rank(data, st, opening, "boots")[0].id), "item") });
     }
+    // A new pick needs a clear margin, or to stay on top for a few minutes; a one-minute wobble doesn't count.
+    minutes.forEach(({ m, st, top }, n) => {
+      const ahead = minutes.slice(n, n + JUDGEMENT.switchMinutes);
+      const lasting = ahead.length === JUDGEMENT.switchMinutes && ahead.every((x) => x.top[0].id === top[0].id);
+      const last = out[out.length - 1], held = last && top.find((r) => r.id === last.pick.id);
+      if (held && held.rel >= 1 - JUDGEMENT.switchMargin && (!lasting || held === top[0])) last.to = m;
+      else out.push({ from: m, to: m, pick: top[0], mix: st.mix, enemyMr: st.enemyMr, mine: st.mine, team: st.team });
+    });
     return out;
   }
 
