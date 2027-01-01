@@ -6,6 +6,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from item_path.service import attack_stats
 from item_path.catalog import item_about
 from item_path.evidence import boots_order, tally, win_chance
 from item_path.export import build_html
@@ -86,6 +87,10 @@ class NumberTests(unittest.TestCase):
         out = tally([("mine", "3", 3157, True, 0.6), ("mine", "3", 3157, False, 0.5), ("others", "3", 3157, True, 0.5)])
         self.assertEqual(out["mine"]["3"]["3157"], [2, 1, 1.1])
         self.assertEqual(out["others"]["3"]["3157"], [1, 1, 0.5])
+
+    def test_attack_stats(self):
+        items = {"3031": {"stats": {"FlatCritChanceMod": 0.25}}, "3124": {"stats": {"PercentAttackSpeedMod": 0.25}}, "3157": {"stats": {}}, "1": {}}
+        self.assertEqual(attack_stats(items), {3031: [0, 0.25], 3124: [0.25, 0]})
 
     def test_boots_order(self):
         slots, bought = [("1", 6653), ("2", 4633)], {6653: 11.0, 3047: 12.5, 4633: 18.0}

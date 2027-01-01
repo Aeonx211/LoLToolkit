@@ -16,6 +16,12 @@ OBLIVION_ORB = 3916  # the page suggests it even in games where nobody bought on
 ALL_GAMES = 5000  # more than Riot keeps per player, so the backfill runs to the end of their history
 
 
+def attack_stats(items):
+    """{item id: [attack speed, crit chance]} for every item that gives either."""
+    pairs = {int(i): [d.get("stats", {}).get(k, 0) for k in ("PercentAttackSpeedMod", "FlatCritChanceMod")] for i, d in items.items()}
+    return {i: p for i, p in pairs.items() if any(p)}
+
+
 def static_payload(dd: DataDragon, games):
     """Everything the engine needs besides the games: item data and the profiles of the champions in them."""
     items = dd.items()
@@ -33,6 +39,7 @@ def static_payload(dd: DataDragon, games):
             "lillia": dd.champion(CHAMPION)["stats"],
             "names": {i: names[i] for i in owned if i in names},
             "about": {i: item_about(items[str(i)]) for i in owned | set(catalog) if str(i) in items},
+            "attack": attack_stats(items),
             "profiles": {c: known[c] for c in used if c in known},
             "healing": {"consider": GW_CONSIDER, "high": GW_HIGH, "item_weight": ITEM_WEIGHT, "item_cap": ITEM_CAP,
                         "items": [int(i) for i in item_heal_kinds(dd)]}}

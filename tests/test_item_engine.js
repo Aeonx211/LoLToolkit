@@ -112,6 +112,17 @@ const tests = {
     const [fedMage, calmMage] = rel(TEAMS.ap, "Ahri"), [fedShooter] = rel(TEAMS.ad, "Jinx");
     assert(fedMage > calmMage && fedMage > fedShooter);
   },
+  "Randuin's answers crit, Frozen Heart answers attack speed without it"() {
+    const IE = 3031, COLLECTOR = 6676, LDR = 3036, GUINSOO = 3124, WITS = 3091;
+    const rels = (...builds) => { const g = game(TEAMS.ad); for (const [champion, items] of builds) for (const f of g.players.find((p) => !p.ally && p.champion === champion).frames) f.items = items;
+      const i = g.players.findIndex((p) => !p.ally && p.champion === "Jinx"), st = at(g, { enemies: { [i]: { state: 1 } } }), r = E.rank(data, st, open, "item");
+      return { st, randuin: r.find((x) => x.id === ID.randuin), frozen: r.find((x) => x.id === ID.frozen) }; };
+    const none = rels(), crit = rels(["Jinx", [IE, COLLECTOR, LDR]]), two = rels(["Jinx", [IE, COLLECTOR, LDR]], ["Garen", [IE, COLLECTOR]]), onHit = rels(["Jinx", [GUINSOO, WITS]]);
+    assert.deepStrictEqual([none.st.crits, crit.st.enemies.find((e) => e.champion === "Jinx").crit], [0, 0.75]);
+    assert(crit.randuin.def > none.randuin.def && two.randuin.def > crit.randuin.def);
+    assert(onHit.frozen.def > none.frozen.def && Math.abs(onHit.randuin.def - none.randuin.def) < 0.02);
+    assert(crit.randuin.reasons.some((t) => t.includes("Jinx (75% crit)")) && onHit.frozen.reasons.some((t) => t.includes("slows Jinx")));
+  },
   "after the first item boots come first, unless a full item is affordable"() {
     const lead = (items, saved) => { const st = at(game(TEAMS.ad, { items })); st.me.saved = saved; const c = E.nextChoice(data, st, []); E.addConfidence(c, {}); const all = c.ranked.concat(c.boots); return c.boots.includes(all.reduce((a, r) => (r.fight > a.fight ? r : a))); };
     assert.deepStrictEqual([lead([ID.liandry], 900), lead([ID.liandry], 3100), lead([], 900)], [true, false, false]);

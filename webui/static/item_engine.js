@@ -23,6 +23,7 @@ const ItemEngine = (() => {
     visage: 3065, fon: 4401, kaenic: 2504, jaksho: 6665, frozen: 3110, randuin: 3143,
     greaves: 3008, swift: 3009, sorc: 3020, steel: 3047, mercs: 3111, lucid: 3158 };
   const UPGRADED_BOOTS = { 3168: 3008, 3170: 3009, 3175: 3020, 3174: 3047, 3173: 3111, 3171: 3158 };
+  const DOUBLE_CRIT = ["Yasuo", "Yone"], FIXED_SPEED = ["Jhin"], INFINITY_EDGE = 3031; // Jhin's attack speed never changes
   // Only one Blight item can be owned.
   const EXCLUSIVE = [[ID.void, ID.crypt, ID.blood]];
 
@@ -49,7 +50,7 @@ const ItemEngine = (() => {
     // Share of teammates' magic damage that lands on enemies I have already weakened. Tuned on 1,211 Emerald+ purchases:
     // Bloodletter's is 3% of their later items when teammates deal little magic damage and 18% when they deal mostly magic.
     teamCredit: 0.3,
-    frozenTeam: 0.03,         // Frozen Heart for the whole team, against a team that only basic attacks
+    frozenTeam: 0.015,        // Frozen Heart for the whole team, against a team that only basic attacks
     clear: 0.06, clearUntil: 20, // burn items speed up camps; fades out by this minute
     usualGold: 1.05, goldSpread: 0.18, // a normal Lillia's gold against the average carry's, and how far is fully ahead
     mineEdge: 0.25, teamEdge: 0.1, fullLead: 5000, // where "ahead" starts: 9.5% more gold than the average carry; a 500 team lead
@@ -57,7 +58,7 @@ const ItemEngine = (() => {
     usualMinutes: 10, carryShare: 0.35, carryLean: -0.06, // a fed enemy with this share of the threat is a carry to survive
     // After the first item, boots come before the next one unless she has a full item's worth of gold and parts: Emerald+
     // Lillias with less finished boots first 182 times in 193. The fight can't see that, so it discounts items by bootsWait.
-    fullItem: 2800, bootsWait: 0.4,
+    fullItem: 2800, bootsWait: 0.35,
     fedMargin: 0.15, fedGold: 500, // an enemy is fed with this much more gold than our player in the same role
     // Fitted on 979 purchases by 101 Emerald+ players, each predicted from the others: the fight alone named the item 42% of
     // the time, both together 72%, nearly all of that from the picks.
@@ -142,7 +143,16 @@ const ItemEngine = (() => {
     for (const e of enemies) e.share = e.threat / threat;
     const mix = [0, 1, 2].map((n) => sum(enemies.map((e) => e.share * e.mix[n])));
     const tagShare = (tag) => sum(enemies.filter((e) => e.prof.tags.includes(tag)).map((e) => e.share));
-    const marksmen = tagShare("Marksman");
+    // What they built: attack speed and crit, and how much of their damage rides on each.
+    for (const e of enemies) {
+      const stat = (n) => sum(e.items.map((i) => ((data.attack || {})[i] || [0, 0])[n]));
+      e.attackSpeed = stat(0);
+      e.crit = Math.min(1, stat(1) * (DOUBLE_CRIT.includes(e.champion) ? 2 : 1));
+      const role = e.prof.tags[0], lean = role === "Marksman" ? [0.6, 0.3] : role === "Fighter" ? [0.25, 0.5] : [0.05, 0.5];
+      e.attacks = FIXED_SPEED.includes(e.champion) ? 0 : clamp(lean[0] + lean[1] * e.attackSpeed, 0, 0.9);
+      const hit = e.items.includes(INFINITY_EDGE) ? 2.3 : 2, landed = (e.crit * hit) / (1 + e.crit * (hit - 1)); // share of attack damage that is in crits
+      e.crits = e.crit ? Math.max(e.attacks, 0.6) * landed : 0;
+    }
     const healing = sum(enemies.map((e) => e.healScore));
     // 0 to 1: how much their healing matters by now.
     const late = clamp((at - JUDGEMENT.woundsFrom) / (JUDGEMENT.woundsFull - JUDGEMENT.woundsFrom), 0, 1);
@@ -171,6 +181,9 @@ const ItemEngine = (() => {
     if (frontline.length >= 2 && teamState >= 0) shift(J.twoFrontline, `${frontline.length} allies can front for you, so lean into damage.`);
     const carry = enemies.slice().sort((a, b) => b.share - a.share)[0];
     const fedCarry = carry && carry.state > 0 && carry.share >= J.carryShare ? carry : null;
+    // Averages over the team, leaning toward the fed carry like the damage I expect to take.
+    const lean = (f) => { const v = sum(enemies.map((e) => e.share * f(e))); return fedCarry ? v + J.carryFocus * (f(fedCarry) - v) : v; };
+    const autos = lean((e) => e.attacks), crits = lean((e) => e.mix[0] * e.crits) / (lean((e) => e.mix[0]) || 1);
     if (fedCarry) shift(J.carryLean, `${fedCarry.champion} is fed and about ${Math.round(100 * fedCarry.share)}% of the threat: you have to live through them to win a fight.`);
     if (myState > 0 && teamState >= 0) shift(J.aheadTogether * mine, "You're ahead and so is the team or it's even: buy damage and end it.");
     else if (myState > 0) shift(J.aheadAlone * mine, "You're ahead but the team isn't: you're the win condition and the target, so don't die.");
@@ -180,8 +193,8 @@ const ItemEngine = (() => {
     } else if (myState < 0) shift(J.behindTogether * -mine, "You're behind: cheap items that work now beat expensive scaling.");
     if (mine < 0) costPower += J.costPowerBehind * -mine;
 
-    return { minute: at, me, allies, allyMix, allyMagic, enemies, mix, lead, mine, team, myState, teamState, ratio, carryGold, fedCarry, frontline, healing, wounds, marksmen,
-      burst: tagShare("Assassin"), autos: clamp(marksmen + 0.4 * tagShare("Fighter") * (mix[0] > 0.4 ? 1 : 0.5), 0, 1),
+    return { minute: at, me, allies, allyMix, allyMagic, enemies, mix, lead, mine, team, myState, teamState, ratio, carryGold, fedCarry, frontline, healing, wounds, crits,
+      burst: tagShare("Assassin"), autos,
       cc: sum(enemies.map((e) => e.prof.cc)), enemyHp: sum(enemies.map((e) => e.hp)) / 5, enemyMr: sum(enemies.map((e) => e.mr)) / 5,
       w: clamp(w, 0.3, 0.72), utility, costPower, why };
   }
@@ -256,8 +269,8 @@ const ItemEngine = (() => {
     // Whoever is fed does most of the killing, so their damage type counts for more than their share of the team's.
     let [physical, magic, real] = st.fedCarry ? st.mix.map((v, n) => v + J.carryFocus * (st.fedCarry.mix[n] - v)) : st.mix;
     if (b.has(ID.steel)) physical *= 1 - 0.1 * st.autos;
-    if (b.has(ID.frozen)) physical *= 1 - 0.2 * st.autos;
-    if (b.has(ID.randuin)) physical *= 1 - 0.3 * st.marksmen * 0.4; // crit share of marksmen damage
+    if (b.has(ID.frozen)) { const slow = 1 - 0.2 * st.autos; physical *= slow; magic *= slow; real *= slow; } // on-hit damage slows down too
+    if (b.has(ID.randuin)) physical *= 1 - 0.3 * st.crits;
     const taken = physical * (100 / (100 + b.armor)) + magic * (100 / (100 + b.mr)) + real;
     let pool = b.hp + heal * 0.7; // some healing always comes too late
     if (b.has(ID.kaenic)) pool += J.rookernUp * 0.15 * b.hp * Math.min(1, magic * 1.5);
@@ -265,11 +278,15 @@ const ItemEngine = (() => {
     if (b.has(ID.zhonya)) survive *= 1 + J.stasis + J.stasisVsBurst * st.burst;
     if (b.has(ID.banshee)) survive *= 1 + J.spellShield + J.spellShieldVsMagic * st.mix[1];
     if (b.has(ID.rylai)) survive *= 1 + J.slow * 0.5;
+    if (b.has(ID.randuin)) survive *= 1 + J.slow * 0.25; // one 70% slow a fight, for two seconds
     if (b.has(ID.cosmic)) survive *= 1 + J.cosmicSpeed * 0.5;
     survive *= 1 + J.speedValue * b.speed * 0.5;
     return { offence, survive, stats: b };
   }
 
+  // The one or two enemies an item counters, biggest threat first.
+  const counters = (st, key, test) => st.enemies.filter(test).sort((a, b) => b.share * b[key] - a.share * a[key]).slice(0, 2)
+    .map((e) => `${e.champion}${key === "crits" ? ` (${Math.round(100 * e.crit)}% crit)` : ""}`).join(" and ");
   // Teammates who already apply Grievous Wounds.
   const WOUNDS = [3916, 3165, 3123, 3033, 3076, 3075, 6609];
   const woundsAllies = (st) => st.allies.filter((p) => p.items.some((i) => WOUNDS.includes(i))).map((p) => p.champion);
@@ -330,8 +347,8 @@ const ItemEngine = (() => {
     if (id === ID.rylai) out.push("the slow makes Q edges and W centres land");
     if (id === ID.cosmic) out.push("haste and speed for more Q passes");
     if (id === ID.kaenic && st.mix[1] >= 0.35) out.push(`the most magic resist, plus a shield for ${Math.round(0.15 * buildStats(data, st, build.concat(id)).hp)} magic damage`);
-    if (id === ID.frozen && st.autos >= 0.2) out.push("slows their attackers' attack speed");
-    if (id === ID.randuin && st.marksmen >= 0.2) out.push("blunts critical strikes");
+    if (id === ID.frozen) { const who = counters(st, "attacks", (e) => e.attackSpeed >= 0.4); if (who) out.push(`slows ${who}, who ${who.includes(" and ") ? "rely" : "relies"} on attack speed`); }
+    if (id === ID.randuin) { const who = counters(st, "crits", (e) => e.crit >= 0.25); if (who) out.push(`takes 30% off crits from ${who}`); }
     if (id === ID.steel && st.autos >= 0.2) out.push("cuts basic-attack damage");
     if (id === ID.mercs) out.push(`tenacity against ${st.enemies.slice().sort((a, b) => b.prof.cc - a.prof.cc)[0].champion} and the rest of their crowd control`);
     if (id === ID.greaves) out.push("omnivamp, which grows with takedowns");

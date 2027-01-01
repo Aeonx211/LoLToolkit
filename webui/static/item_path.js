@@ -288,7 +288,7 @@ function ipEnemies(st) {
     h("p", { class: "muted ip-note" }, "Fed means at least 15% and 500 gold more than your player in the same role; shut down is the reverse. This follows the game. Click one to pin it."),
     h("ul", { class: "ip-enemies" }, st.enemies.map((e) => h("li", null, ipChamp(e.champion),
       h("div", { class: "ip-ebody" },
-        h("div", null, h("b", null, champName(e.champion)), h("span", { class: "muted" }, ` ${e.kda.join("/")} · ${kfmt(e.gold)} gold · ${Math.round(e.mr)} MR · ${pct(e.share)} of the threat`)),
+        h("div", null, h("b", null, champName(e.champion)), h("span", { class: "muted" }, ` ${e.kda.join("/")} · ${kfmt(e.gold)} gold · ${Math.round(e.mr)} MR · ${pct(e.share)} of the threat${e.crit >= 0.25 ? ` · ${pct(e.crit)} crit` : ""}${e.attackSpeed >= 0.4 ? ` · +${pct(e.attackSpeed)} attack speed` : ""}`)),
         h("div", { class: "ip-eitems" }, e.items.map((i) => ipItem(i, "small"))),
         h("div", { class: "ip-what" },
           ipStates("", IP_FED, e.state, e.override.state, (v) => set(e.index, { state: v })),
