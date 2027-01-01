@@ -78,7 +78,8 @@ const tests = {
     const ranked = (items) => E.nextChoice(data, at(game(TEAMS.ad, { items })), open).ranked, get = (rs, id) => rs.find((r) => r.id === id).conf;
     const a = ranked(open);
     assert.strictEqual(E.addConfidence(a, { [ID.zhonya]: [80, 0, 0], [ID.blood]: [20, 0, 0] }), 100);
-    assert(Math.abs(a.reduce((t, r) => t + r.conf, 0) - 1) < 1e-9);
+    for (const key of ["conf", "fight"]) assert(Math.abs(a.reduce((t, r) => t + r[key], 0) - 1) < 1e-9);
+    assert.strictEqual(Math.max(...a.map((r) => r.fight)), a[0].fight);
     assert(get(a, ID.zhonya) > 0.6 && get(a, ID.blood) > get(a, ID.morello) && get(a, ID.morello) < 0.02);
     const b = ranked(open); // nobody's data: the better fit gets the bigger share
     assert.strictEqual(E.addConfidence(b, undefined), 0);

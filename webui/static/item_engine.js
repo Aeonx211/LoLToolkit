@@ -44,7 +44,7 @@ const ItemEngine = (() => {
     fedMargin: 0.15, fedGold: 500, // an enemy is fed with this much more gold than our player in the same role
     // Fitted on 665 purchases by 66 Emerald+ players, each predicted from the others: picks alone named the item 69.5% of
     // the time, the fight alone 23%, both 69.6% with the best-calibrated chances.
-    pickFit: 2, pickSmooth: 5,
+    pickFit: 2, pickSmooth: 5, fightFit: 8,
     closeCall: 0.9,           // alternatives within 90% of the best count as a close call
   };
 
@@ -337,12 +337,14 @@ const ItemEngine = (() => {
   }
 
   // Sets `conf` on each ranked item: the chance that a high-rank Lillia in this spot buys it. Their picks for the slot
-  // (purchases: {id: [games, ...]}), nudged by how well each item fits this fight. Shares add up to 1.
+  // (purchases: {id: [games, ...]}), nudged by how well each item fits this fight. Also sets `fight`, the same chance from
+  // the fight alone. Each adds up to 1.
   function addConfidence(ranked, purchases) {
     const J = JUDGEMENT, count = (r) => ((purchases || {})[r.id] || [0])[0], total = sum(ranked.map(count));
     const weigh = (r) => Math.exp(J.pickFit * (r.rel - 1)) * (count(r) + J.pickSmooth / ranked.length) / (total + J.pickSmooth);
     const all = sum(ranked.map(weigh)) || 1;
-    for (const r of ranked) r.conf = weigh(r) / all;
+    const fit = (r) => Math.exp(J.fightFit * (r.rel - 1)), fits = sum(ranked.map(fit)) || 1;
+    for (const r of ranked) { r.conf = weigh(r) / all; r.fight = fit(r) / fits; }
     return total;
   }
 

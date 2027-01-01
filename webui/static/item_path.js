@@ -214,14 +214,22 @@ function ipPath(st, plan) {
 
 const ipSentence = (reasons) => { const t = reasons.join("; "); return `${t[0].toUpperCase()}${t.slice(1)}.`; };
 
-// One bar split by confidence, each item once; the small ones share the last block.
+// Two bars over the same items, each item once per bar; the small ones share the last block.
+function ipShareBar(all, key) {
+  const sorted = all.slice().sort((a, b) => b[key] - a[key]), shown = sorted.filter((r, n) => n === 0 || r[key] >= 0.07), rest = 1 - shown.reduce((a, r) => a + r[key], 0);
+  return h("div", { class: "ip-confbar", role: "img", "aria-label": shown.map((r) => `${r.name} ${pct(r[key])}`).join(", ") },
+    shown.map((r, n) => h("div", { class: n ? "" : "top", style: `flex:${r[key]} 1 0` }, ipItem(r.id), h("b", null, pct(r[key])))),
+    rest >= 0.005 && h("div", { class: "rest", style: `flex:${Math.max(rest, 0.07)} 1 0` }, h("small", null, "Other"), h("b", null, pct(rest))));
+}
 function ipConfidence(all, buys, slot) {
-  const sorted = all.slice().sort((a, b) => b.conf - a.conf), shown = sorted.filter((r, n) => n === 0 || r.conf >= 0.07), rest = 1 - shown.reduce((a, r) => a + r.conf, 0);
-  return h("div", null, h("div", { class: "ip-confbar", role: "img", "aria-label": shown.map((r) => `${r.name} ${pct(r.conf)}`).join(", ") },
-    shown.map((r, n) => h("div", { class: n ? "" : "top", style: `flex:${r.conf} 1 0` }, ipItem(r.id), h("b", null, pct(r.conf)))),
-    rest >= 0.005 && h("div", { class: "rest", style: `flex:${Math.max(rest, 0.07)} 1 0` }, h("small", null, "Other"), h("b", null, pct(rest)))),
-    h("p", { class: "muted ip-note" }, buys ? `Confidence: how likely a high-rank Lillia is to buy each one here, from ${buys} of their item ${slot} purchases and how well it fits this fight.`
-      : "Confidence here comes from the fight alone: no high-rank games for this item yet."));
+  const lead = (key) => all.reduce((a, r) => (r[key] > a[key] ? r : a)), a = lead("conf"), b = lead("fight");
+  if (!buys) return h("div", null, h("div", { class: "ip-barname" }, "Fight math only"), ipShareBar(all, "fight"),
+    h("p", { class: "muted ip-note" }, "No high-rank games for this item yet, so there is nothing to compare with."));
+  return h("div", null,
+    h("div", { class: "ip-barname" }, "High-rank picks + fight math"), ipShareBar(all, "conf"),
+    h("div", { class: "ip-barname" }, "Fight math only"), ipShareBar(all, "fight"),
+    h("p", { class: "ip-note" }, a === b ? `Both favor ${a.name}.` : `They disagree: ${a.name} against ${b.name}.`),
+    h("p", { class: "muted ip-note" }, `The top bar is how likely a high-rank Lillia is to buy each one here, from ${buys} of their item ${slot} purchases. Percentages in the list are from the top bar; the list's order is from the bottom one, with your usual opening first.`));
 }
 
 function ipNext(st) {
