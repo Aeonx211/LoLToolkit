@@ -39,14 +39,27 @@ def purchase_minutes(timeline, participant_id):
             if e["type"] == "ITEM_PURCHASED" and e.get("participantId") == participant_id}
 
 
+def boots_order(slots, boots, bought):
+    """[(slot, item id)] for what was finished next while she had no finished boots: "boots@2" means boots came next when
+    the second item was still open, "bare@2" that the second item came first."""
+    items = [(bought[i], n, i) for n, i in slots if i in bought]
+    if boots and boots not in bought:
+        return []  # no purchase time for them, so the order is unknown
+    when = bought[boots] if boots else float("inf")
+    out = [(f"bare@{n}", i) for t, n, i in items if t < when]
+    return out + ([(f"boots@{sum(t < when for t, _, _ in items) + 1}", boots)] if boots else [])
+
+
 def slot_rows(match, timeline, puuid, items):
-    """[(slot, item id, won, win chance at purchase)] for one game; slot is "1".."5", "boots" or "pet"."""
+    """[(slot, item id, won, win chance at purchase)] for one game; slot is "1".."5", "boots", "pet" or
+    one of boots_order's."""
     row, states = game_row(match, timeline, puuid, items), match_states(match, timeline, puuid, items)
     if not row or not states:
         return []
     pid = next(p["participantId"] for p in match["info"]["participants"] if p["puuid"] == puuid)
     bought, out = purchase_minutes(timeline, pid), []
-    for slot, item in [*((str(n), i) for n, i in enumerate(row["items"][:5], 1)), ("boots", row["boots"]), ("pet", row["pet"])]:
+    slots = [(str(n), i) for n, i in enumerate(row["items"][:5], 1)]
+    for slot, item in [*slots, ("boots", row["boots"]), ("pet", row["pet"]), *boots_order(slots, row["boots"], bought)]:
         if item not in bought:
             continue
         minute = min(int(bought[item]), len(states["times"]) - 1)

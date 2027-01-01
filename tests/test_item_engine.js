@@ -83,15 +83,21 @@ const tests = {
     } finally { J.fightSeconds = was; }
   },
   "confidence follows what good players buy, then the fight"() {
-    const ranked = (items) => E.nextChoice(data, at(game(TEAMS.ad, { items })), open).ranked, get = (rs, id) => rs.find((r) => r.id === id).conf;
-    const a = ranked(open);
-    assert.strictEqual(E.addConfidence(a, { [ID.zhonya]: [80, 0, 0], [ID.blood]: [20, 0, 0] }), 100);
-    for (const key of ["conf", "fight"]) assert(Math.abs(a.reduce((t, r) => t + r[key], 0) - 1) < 1e-9);
-    assert.strictEqual(Math.max(...a.map((r) => r.fight)), a[0].fight);
+    const choice = (items) => E.nextChoice(data, at(game(TEAMS.ad, { items })), open), get = (c, id) => c.ranked.concat(c.boots).find((r) => r.id === id).conf;
+    const adds = (c) => { for (const key of ["conf", "fight"]) assert(Math.abs(c.ranked.concat(c.boots).reduce((t, r) => t + r[key], 0) - 1) < 1e-9); };
+    const buys = { 3: { [ID.zhonya]: [80, 0, 0], [ID.blood]: [20, 0, 0] } };
+    const a = choice([...open, ID.greaves]);
+    assert.deepStrictEqual([a.boots.length, E.addConfidence(a, buys)], [0, { buys: 100, boots: 0 }]);
+    adds(a);
     assert(get(a, ID.zhonya) > 0.6 && get(a, ID.blood) > get(a, ID.morello) && get(a, ID.morello) < 0.02);
-    const b = ranked(open); // nobody's data: the better fit gets the bigger share
-    assert.strictEqual(E.addConfidence(b, undefined), 0);
-    assert(b[0].conf > b[b.length - 1].conf);
+    const b = choice([...open, ID.greaves]); // nobody's data: the better fit gets the bigger share
+    assert.strictEqual(E.addConfidence(b, undefined).buys, 0);
+    assert(b.ranked[0].conf > b.ranked[b.ranked.length - 1].conf);
+    // No boots yet: they take their share of the same 100%, and the likeliest pair leads them.
+    const c = choice(open), sure = E.addConfidence(c, { ...buys, "boots@3": { [ID.steel]: [60, 0, 0] }, "bare@3": { [ID.zhonya]: [40, 0, 0] }, boots: { [ID.steel]: [90, 0, 0], [ID.mercs]: [10, 0, 0] } });
+    assert(sure.buys === 100 && sure.boots > 0.55 && sure.boots < 0.65);
+    adds(c);
+    assert(Math.abs(c.boots.reduce((t, r) => t + r.conf, 0) - sure.boots) < 1e-9 && get(c, ID.steel) > get(c, ID.mercs));
   },
   "a fed enemy shifts the damage mix"() {
     const g = game(["Zed", "Ahri", "Jinx", "Garen", "Leona"]);

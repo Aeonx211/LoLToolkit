@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 
 from item_path.catalog import item_about
-from item_path.evidence import tally, win_chance
+from item_path.evidence import boots_order, tally, win_chance
 from item_path.export import build_html
 from item_path.profiles import load as load_profiles, summarize
 from item_path.states import inventories, match_states, pet_of
@@ -86,6 +86,12 @@ class NumberTests(unittest.TestCase):
         out = tally([("mine", "3", 3157, True, 0.6), ("mine", "3", 3157, False, 0.5), ("others", "3", 3157, True, 0.5)])
         self.assertEqual(out["mine"]["3"]["3157"], [2, 1, 1.1])
         self.assertEqual(out["others"]["3"]["3157"], [1, 1, 0.5])
+
+    def test_boots_order(self):
+        slots, bought = [("1", 6653), ("2", 4633)], {6653: 11.0, 3047: 12.5, 4633: 18.0}
+        self.assertEqual(boots_order(slots, 3047, bought), [("bare@1", 6653), ("boots@2", 3047)])
+        self.assertEqual(boots_order(slots, None, bought), [("bare@1", 6653), ("bare@2", 4633)])
+        self.assertEqual(boots_order(slots, 3020, bought), [])  # never saw them bought
 
     def test_profiles_merge_workers(self):
         out = summarize([{"Zed": [90, 10, 0, 3, 10, 1]}, {"Zed": [90, 10, 0, 3, 10, 1]}])

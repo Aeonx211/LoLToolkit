@@ -47,7 +47,7 @@ const ItemEngine = (() => {
     fedMargin: 0.15, fedGold: 500, // an enemy is fed with this much more gold than our player in the same role
     // Fitted on 827 purchases by 81 Emerald+ players, each predicted from the others: picks alone named the item 70.9% of
     // the time, the fight alone 35.7%, both 70.4% with slightly better-calibrated chances.
-    pickFit: 2, pickSmooth: 5, fightFit: 12,
+    pickFit: 2, pickSmooth: 5, fightFit: 12, bootFit: 2,
     closeCall: 0.9,           // alternatives within 90% of the best count as a close call
   };
 
@@ -169,7 +169,9 @@ const ItemEngine = (() => {
     let armor = t.armor || 0, mr = t.mr || 0;
     if (has(ID.fon)) mr += 70 * 0.55;      // stacks up over the fight
     if (has(ID.jaksho)) { armor *= 1.16; mr *= 1.16; } // 30%, but only after 5 seconds
-    return { level, ap, haste: t.haste || 0, flatPen: t.magic_pen_flat || 0, pctPen: t.magic_pen_pct || 0, has,
+    // Bonus movement speed as a share of her base: Prance, and about 45 from any finished boots.
+    const speed = LILLIA.prance * ap + (build.some((i) => (data.catalog[i] || {}).pick === "boots") ? 45 / 330 : 0);
+    return { level, ap, speed, haste: t.haste || 0, flatPen: t.magic_pen_flat || 0, pctPen: t.magic_pen_pct || 0, has,
       hp: base.hp + base.hpperlevel * g + (t.hp || 0), bonusHp: t.hp || 0, omnivamp: t.omnivamp || 0,
       armor: base.armor + base.armorperlevel * g + armor, mr: base.spellblock + base.spellblockperlevel * g + mr };
   }
@@ -191,7 +193,7 @@ const ItemEngine = (() => {
     if (b.has(ID.blackfire)) magic += (burning / 3) * (60 + 0.06 * b.ap);
     if (b.has(ID.rift)) amp *= 1 + ramp(0.02, 0.08, T);
     if (b.has(ID.shadow)) amp *= 1 + 0.2 * 0.4;
-    amp *= 1 + J.speedValue * L.prance * b.ap;
+    amp *= 1 + J.speedValue * b.speed;
     if (b.has(ID.despair)) magic += 2 * 0.03 * b.bonusHp;
     let mr = e.mr;
     if (b.has(ID.blood)) mr *= 1 - 0.3 * 0.75; // ramps up over four hits
@@ -233,7 +235,7 @@ const ItemEngine = (() => {
     if (b.has(ID.banshee)) survive *= 1 + J.spellShield + J.spellShieldVsMagic * st.mix[1];
     if (b.has(ID.rylai)) survive *= 1 + J.slow * 0.5;
     if (b.has(ID.cosmic)) survive *= 1 + J.cosmicSpeed * 0.5;
-    survive *= 1 + J.speedValue * LILLIA.prance * b.ap * 0.5;
+    survive *= 1 + J.speedValue * b.speed * 0.5;
     return { offence, survive, stats: b };
   }
 
@@ -337,25 +339,39 @@ const ItemEngine = (() => {
 
   // The item choice to compare right now: the next open slot, given what's really owned. While the player's fixed
   // opening isn't finished its next item leads the list, whatever it scores. null when the build is full.
+  // boots: the pairs to choose from, scored on the same scale as the items; empty once a pair is finished.
   function nextChoice(data, st, opening) {
     const owned = ownedLegendaries(data, st), slot = owned.length + 1;
     if (slot > 5) return null;
-    const boots = ownedBoots(data, st) || rank(data, st, owned, "boots")[0].id, ranked = rank(data, st, owned.concat(boots), "item");
+    const have = ownedBoots(data, st), boots = have ? [] : rank(data, st, owned, "boots");
+    const ranked = rank(data, st, owned.concat(have || boots[0].id), "item");
+    for (const r of boots) r.score *= Math.pow(3000 / 1100, st.costPower); // rank() prices boots against other boots
     const planned = slot <= (opening || []).length && opening.find((i) => !owned.includes(i) && data.catalog[i]);
     const fixed = planned ? ranked.find((r) => r.id === planned) : null;
-    return { slot, owned, fixed: !!fixed, ranked: fixed ? [fixed, ...ranked.filter((r) => r !== fixed)] : ranked };
+    return { slot, owned, boots, fixed: !!fixed, ranked: fixed ? [fixed, ...ranked.filter((r) => r !== fixed)] : ranked };
   }
 
-  // Sets `conf` on each ranked item: the chance that a high-rank Lillia in this spot buys it. Their picks for the slot
-  // (purchases: {id: [games, ...]}), nudged by how well each item fits this fight. Also sets `fight`, the same chance from
-  // the fight alone. Each adds up to 1.
-  function addConfidence(ranked, purchases) {
-    const J = JUDGEMENT, count = (r) => ((purchases || {})[r.id] || [0])[0], total = sum(ranked.map(count));
-    const weigh = (r) => Math.exp(J.pickFit * (r.rel - 1)) * (count(r) + J.pickSmooth / ranked.length) / (total + J.pickSmooth);
-    const all = sum(ranked.map(weigh)) || 1;
-    const fit = (r) => Math.exp(J.fightFit * (r.rel - 1)), fits = sum(ranked.map(fit)) || 1;
-    for (const r of ranked) { r.conf = weigh(r) / all; r.fight = fit(r) / fits; }
-    return total;
+  // Sets `conf` on each option of a nextChoice: the chance that a high-rank Lillia in this spot finishes it next. Their
+  // picks (group: one group of the evidence), nudged by how well each option fits this fight. Also sets `fight`, the same
+  // chance from the fight alone. Each adds up to 1 over items and boots. Returns { buys, boots }: how many purchases that
+  // rests on, and the chance that boots come next.
+  function addConfidence(choice, group) {
+    const J = JUDGEMENT, { slot, ranked, boots } = choice, g = group || {}, all = ranked.concat(boots);
+    const count = (cell) => sum(Object.values(cell || {}).map((c) => c[0]));
+    const share = (rows, cell, fit, total) => {
+      const n = (r) => ((cell || {})[r.id] || [0])[0], seen = sum(rows.map(n));
+      const weigh = (r) => Math.exp(fit * (r.rel - 1)) * (n(r) + J.pickSmooth / rows.length) / (seen + J.pickSmooth);
+      const sumAll = sum(rows.map(weigh)) || 1;
+      for (const r of rows) r.conf = (total * weigh(r)) / sumAll;
+      return seen;
+    };
+    const before = count(g[`boots@${slot}`]), bare = count(g[`bare@${slot}`]);
+    const chance = boots.length ? (before + J.pickSmooth / 2) / (before + bare + J.pickSmooth) : 0;
+    const seen = share(ranked, g[slot], J.pickFit, 1 - chance);
+    share(boots, g.boots, J.bootFit, chance);
+    const top = Math.max(...all.map((r) => r.score)), fit = (r) => Math.exp(J.fightFit * (r.score / top - 1)), fits = sum(all.map(fit)) || 1;
+    for (const r of all) r.fight = fit(r) / fits;
+    return { buys: boots.length ? before + bare : seen, boots: chance };
   }
 
   return { ID, JUDGEMENT, UPGRADED_BOOTS, situation, evaluate, rank, plan, nextChoice, addConfidence, ownedLegendaries, ownedBoots };

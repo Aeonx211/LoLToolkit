@@ -221,38 +221,48 @@ function ipShareBar(all, key) {
     shown.map((r, n) => h("div", { class: n ? "" : "top", style: `flex:${r[key]} 1 0` }, ipItem(r.id), h("b", null, pct(r[key])))),
     rest >= 0.005 && h("div", { class: "rest", style: `flex:${Math.max(rest, 0.07)} 1 0` }, h("small", null, "Other"), h("b", null, pct(rest))));
 }
-function ipConfidence(all, buys, slot) {
-  const lead = (key) => all.reduce((a, r) => (r[key] > a[key] ? r : a)), a = lead("conf"), b = lead("fight");
-  if (!buys) return h("div", null, h("div", { class: "ip-barname" }, "Fight math only"), ipShareBar(all, "fight"),
-    h("p", { class: "muted ip-note" }, "No high-rank games for this item yet, so there is nothing to compare with."));
+function ipConfidence(choice, sure) {
+  const all = choice.ranked.concat(choice.boots), lead = (key) => all.reduce((a, r) => (r[key] > a[key] ? r : a)), a = lead("conf"), b = lead("fight");
+  if (!sure.buys) return h("div", null, h("div", { class: "ip-barname" }, "Fight math only"), ipShareBar(all, "fight"),
+    h("p", { class: "muted ip-note" }, "No high-rank games for this spot yet, so there is nothing to compare with."));
   return h("div", null,
     h("div", { class: "ip-barname" }, "High-rank picks + fight math"), ipShareBar(all, "conf"),
     h("div", { class: "ip-barname" }, "Fight math only"), ipShareBar(all, "fight"),
+    choice.boots.length > 0 && h("p", { class: "ip-note" }, h("b", null, `Boots next: ${pct(sure.boots)}. `),
+      `That's how often high-rank Lillias without finished boots buy them before item ${choice.slot}. The fight math rates boots low because it can't see what getting around the map faster is worth.`),
     h("p", { class: "ip-note" }, a === b ? `Both favor ${a.name}.` : `They disagree: ${a.name} against ${b.name}.`),
-    h("p", { class: "muted ip-note" }, `The top bar is how likely a high-rank Lillia is to buy each one here, from ${buys} of their item ${slot} purchases. Percentages in the list are from the top bar; the list's order is from the bottom one, with your usual opening first.`));
+    h("p", { class: "muted ip-note" }, `The top bar is how likely a high-rank Lillia is to finish each one next, from ${sure.buys} of their purchases at this point. Percentages in the list are from the top bar; the list's order is from the bottom one, with your usual opening first.`));
 }
 
 function ipNext(st) {
   const g = IP.game, opening = IP.opening ? IP_OPENING : [], choice = ItemEngine.nextChoice(IP.data, st, opening);
   const nth = (n) => ["", "1st", "2nd", "3rd", "4th", "5th"][n];
   if (!choice) return h("div", { class: "card" }, h("h3", null, "Next item"), h("p", { class: "ip-note" }, "Your build is full."));
-  const high = (IP.data.evidence.high || {})[choice.slot], all = choice.ranked, buys = ItemEngine.addConfidence(all, high);
-  const ranked = all.filter((r, n) => n < 7 || r.conf >= 0.05); // never leave out something good players often buy
-  for (const r of ranked) { r.wOff = st.w * r.off; r.wDef = (1 - st.w) * r.def; }
-  const best = Math.max(...ranked.map((r) => r.value));
-  // What I really finished next.
-  const real = ipBuys(g).find((b) => b.minute > st.minute && ((IP.data.catalog[b.id] || {}).pick === "item" || IP.data.finished.includes(b.id))) || {};
+  const all = choice.ranked, sure = ItemEngine.addConfidence(choice, IP.data.evidence.high);
+  const items = all.filter((r, n) => n < 7 || r.conf >= 0.05); // never leave out something good players often buy
+  const boots = choice.boots.filter((r, n) => n < 2 || r.conf >= 0.05);
+  for (const r of items.concat(boots)) { r.wOff = st.w * r.off; r.wDef = (1 - st.w) * r.def; }
+  const best = Math.max(...items.concat(boots).map((r) => r.value));
+  // What I really finished from here: the next item, and boots if they weren't done yet.
+  const later = ipBuys(g).filter((b) => b.minute > st.minute), kind = (b) => (IP.data.catalog[b.id] || {}).pick;
+  const real = later.find((b) => kind(b) === "item" || IP.data.finished.includes(b.id)) || {};
+  const pair = (choice.boots.length && later.find((b) => kind(b) === "boots")) || {};
+  const pairWhen = !pair.id ? "" : !real.id || pair.minute < real.minute ? "first" : pair.minute === real.minute ? "same" : "after";
   const realRow = all.find((r) => r.id === real.id), top = all.slice().sort((a, b) => b.score - a.score)[0], names = choice.owned.map(ipName);
-  return h("div", { class: "card" }, h("h3", null, `Next item: your ${nth(choice.slot)}`),
+  const row = (slot) => (r) => h("li", null, ipItem(r.id), h("div", null,
+    h("div", null, ipLabel(r.id), h("span", { class: "muted" }, ` ${r.cost}g`), h("span", { class: "ip-conf" }, r.conf < 0.01 ? "<1%" : pct(r.conf)), (r.id === real.id || r.id === pair.id) && h("span", { class: "ip-tag" }, "you built this")),
+    ipBar(r, best), h("div", { class: "ip-why" }, ipSentence(r.reasons)), h("div", null, ipRecord(slot, r.id))));
+  const itemList = [boots.length > 0 && h("h4", null, `Item ${choice.slot}`), h("ol", { class: "ip-rank" }, items.map(row(String(choice.slot))))];
+  const bootList = boots.length > 0 && [h("h4", null, "Boots"), h("ol", { class: "ip-rank" }, boots.map(row("boots")))];
+  return h("div", { class: "card" }, h("h3", null, `Next item: your ${nth(choice.slot)}${boots.length ? ", or boots" : ""}`),
     h("p", { class: "ip-note" }, names.length ? `You own ${names.length > 1 ? `${names.slice(0, -1).join("; ")} and ` : ""}${names[names.length - 1]}. ` : "No finished items yet. ",
-      choice.fixed && `${ranked[0].name} leads because it's your usual opening${ranked[0].id === top.id ? "" : `; on its own the tool would pick ${top.name}`}. `,
-      real.id ? `You bought ${ipName(real.id)}${!realRow || (choice.fixed && realRow === all[0]) ? "" : realRow === all[0] ? ", the engine's pick at this minute" : `, which scores ${pct(realRow.rel)} of the best pick at this minute`}.` : `You didn't finish a ${nth(choice.slot)} item this game.`),
-    ipConfidence(all, buys, choice.slot),
+      choice.fixed && `Among items, ${items[0].name} leads because it's your usual opening${items[0].id === top.id ? "" : `; on its own the tool would pick ${top.name}`}. `,
+      pairWhen === "first" && `You finished ${ipName(pair.id)} first. `,
+      real.id ? `You bought ${ipName(real.id)}${pairWhen === "same" ? ` and ${ipName(pair.id)} on about the same trip` : ""}${!realRow || (choice.fixed && realRow === all[0]) ? "" : realRow === all[0] ? ", the engine's pick at this minute" : `, which scores ${pct(realRow.rel)} of the best item at this minute`}.` : `You didn't finish a ${nth(choice.slot)} item this game.`),
+    ipConfidence(choice, sure),
     h("div", { class: "ip-legend muted" }, h("i", { class: "off" }), "Damage ", h("i", { class: "def" }), "Survival ", h("i", { class: "util" }), "Utility"),
-    h("ol", { class: "ip-rank" }, ranked.map((r) => h("li", null, ipItem(r.id), h("div", null,
-      h("div", null, ipLabel(r.id), h("span", { class: "muted" }, ` ${r.cost}g`), h("span", { class: "ip-conf" }, r.conf < 0.01 ? "<1%" : pct(r.conf)), r.id === real.id && h("span", { class: "ip-tag" }, "you built this")),
-      ipBar(r, best), h("div", { class: "ip-why" }, ipSentence(r.reasons)), h("div", null, ipRecord(String(choice.slot), r.id)))))),
-    h("p", { class: "muted ip-note" }, `The list order comes from a fight model, not from win rates. It is value for gold, so a shorter bar can rank higher if it's cheaper. Records show wins–losses with the item in this slot, and points above or below the win chance your gold lead gave when you bought it. Grey means under 8 games.`));
+    sure.boots > 0.5 ? [bootList, itemList] : [itemList, bootList],
+    h("p", { class: "muted ip-note" }, `The list order comes from a fight model, not from win rates. It is value for gold, so a shorter bar can rank higher if it's cheaper. Records show wins–losses with the item in this slot (boots: in any slot), and points above or below the win chance your gold lead gave when you bought it. Grey means under 8 games.`));
 }
 
 function ipEnemies(st) {
