@@ -323,21 +323,21 @@ const ItemEngine = (() => {
     return { owned, boots, bootsRanked, path };
   }
 
-  // The item choice to compare right now: the next open slot with what's really owned, but never before the third. Until
-  // two items are done, the missing ones are assumed to be the opening. null when the build is full.
+  // The item choice to compare right now: the next open slot, given what's really owned. While the player's fixed
+  // opening isn't finished its next item leads the list, whatever it scores. null when the build is full.
   function nextChoice(data, st, opening) {
-    const owned = ownedLegendaries(data, st), slot = Math.max(3, owned.length + 1);
+    const owned = ownedLegendaries(data, st), slot = owned.length + 1;
     if (slot > 5) return null;
-    const boots = ownedBoots(data, st) || rank(data, st, owned, "boots")[0].id, first = owned.slice();
-    const fixed = (opening || []).filter((i) => !owned.includes(i) && data.catalog[i]);
-    while (first.length < 2) first.push(fixed.shift() || rank(data, st, first.concat(boots), "item")[0].id);
-    return { slot, owned: owned.length, first, ranked: rank(data, st, first.concat(boots), "item") };
+    const boots = ownedBoots(data, st) || rank(data, st, owned, "boots")[0].id, ranked = rank(data, st, owned.concat(boots), "item");
+    const planned = slot <= (opening || []).length && opening.find((i) => !owned.includes(i) && data.catalog[i]);
+    const fixed = planned ? ranked.find((r) => r.id === planned) : null;
+    return { slot, owned, fixed: !!fixed, ranked: fixed ? [fixed, ...ranked.filter((r) => r !== fixed)] : ranked };
   }
 
-  // That choice over the whole game: one pick per stretch of minutes, starting afresh whenever an item is finished.
-  function slotTimeline(data, game, whatIf, opening, from) {
+  // That choice from one minute to another: one pick per stretch of minutes, starting afresh whenever an item is finished.
+  function slotTimeline(data, game, whatIf, opening, from, to = game.times.length - 1) {
     const out = [], minutes = [];
-    for (let m = from; m < game.times.length; m++) {
+    for (let m = from; m <= to; m++) {
       const st = situation(data, game, m, whatIf), choice = nextChoice(data, st, opening);
       if (choice) minutes.push({ m, st, slot: choice.slot, top: choice.ranked });
     }
@@ -346,7 +346,7 @@ const ItemEngine = (() => {
       const ahead = minutes.slice(n, n + JUDGEMENT.switchMinutes);
       const lasting = ahead.length === JUDGEMENT.switchMinutes && ahead.every((x) => x.slot === slot && x.top[0].id === top[0].id);
       const last = out[out.length - 1], held = last && last.slot === slot && top.find((r) => r.id === last.pick.id);
-      if (held && held.rel >= 1 - JUDGEMENT.switchMargin && (!lasting || held === top[0])) last.to = m;
+      if (held && (held === top[0] || (held.rel >= 1 - JUDGEMENT.switchMargin && !lasting))) last.to = m;
       else out.push({ from: m, to: m, slot, pick: top[0], mix: st.mix, enemyMr: st.enemyMr, mine: st.mine, team: st.team });
     });
     return out;

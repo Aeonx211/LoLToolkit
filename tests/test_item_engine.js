@@ -48,7 +48,7 @@ const tests = {
     assert(edge({ me: 1, team: 1 }) > edge({}) && edge({ me: -1, team: 1 }) < edge({}));
   },
   "the third-slot timeline covers every minute once"() {
-    const g = game(TEAMS.ad), spans = E.slotTimeline(data, g, {}, open, 0);
+    const g = game(TEAMS.ad, { items: open }), spans = E.slotTimeline(data, g, {}, open, 0);
     assert.deepStrictEqual([spans[0].from, spans[spans.length - 1].to], [0, g.times.length - 1]);
   },
   "states follow the gold as the game goes on, unless pinned"() {
@@ -65,9 +65,10 @@ const tests = {
   },
   "the next choice follows the items really owned"() {
     const choice = (items) => E.nextChoice(data, at(game(TEAMS.ad, { items })), open);
-    assert.deepStrictEqual([choice([]).slot, choice([]).first], [3, open]);
+    assert.deepStrictEqual([choice([]).slot, choice([]).fixed, choice([]).ranked[0].id], [1, true, ID.liandry]);
+    assert.deepStrictEqual([choice([ID.liandry]).slot, choice([ID.liandry]).ranked[0].id], [2, ID.rift]);
     const swapped = choice([ID.liandry, ID.rylai]), rookern = (c) => c.ranked.find((r) => r.id === ID.kaenic).off;
-    assert.deepStrictEqual(swapped.first, [ID.liandry, ID.rylai]);
+    assert(swapped.slot === 3 && !swapped.fixed);
     assert(rookern(choice(open)) > 0 && rookern(swapped) === 0, "health only adds damage through Riftmaker");
     const fourth = choice([...open, ID.zhonya]);
     assert(fourth.slot === 4 && !fourth.ranked.some((r) => r.id === ID.zhonya));
@@ -78,14 +79,16 @@ const tests = {
     }
   },
   "the third-slot timeline follows a pick that stays on top"() {
-    const g = game(TEAMS.ap), stretch = (p, n) => Array(n).fill(p.frames[0]);
+    const g = game(TEAMS.ap, { items: open }), stretch = (p, n) => Array(n).fill(p.frames[0]);
     // Same five enemies throughout; from minute 4 they have only dealt physical damage.
     g.times = [...Array(10)].map((_, i) => i * 60);
     for (const p of g.players) p.frames = stretch(p, 4).concat(stretch(p, 6).map((f) => (p.ally ? f : Object.assign({}, f, { dmg: [60000, 0, 0] }))));
     const spans = E.slotTimeline(data, g, {}, open, 0), last = E.situation(data, g, 9, {});
     const boots = E.rank(data, last, open, "boots")[0].id;
     assert.strictEqual(spans[spans.length - 1].pick.id, E.rank(data, last, open.concat(boots), "item")[0].id);
-    assert(spans.length >= 2);
+    assert(spans.length >= 2 && spans.every((s, n) => !n || s.pick.id !== spans[n - 1].pick.id));
+    for (const p of g.players.filter((p) => p.me)) p.frames = p.frames.map((f) => Object.assign({}, f, { items: [] }));
+    assert.deepStrictEqual(E.slotTimeline(data, g, {}, open, 0).map((s) => s.pick.id), [ID.liandry]); // the opening is one block
   },
   "a fed enemy shifts the damage mix"() {
     const g = game(["Zed", "Ahri", "Jinx", "Garen", "Leona"]);
