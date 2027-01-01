@@ -6,12 +6,18 @@ const IP_OPENING = [6653, 4633]; // Liandry's, Riftmaker: how this player starts
 const IP_STATES = [[-1, "Behind"], [0, "Even"], [1, "Ahead"]];
 const IP_FED = [[-1, "Shut down"], [0, "Even"], [1, "Fed"]];
 
+// Pictures built into the exported page, which may be opened without internet: { items: { id: data URL }, champions:
+// { id: [class of its picture sheet, style] } }. Anything missing comes from Riot's site.
+let IP_ICONS = { items: {}, champions: {} };
+
 const ipName = (id) => (IP.data.catalog[id] || {}).name || IP.data.names[id] || `Item ${id}`;
 // Items carry data-item, which opens the tooltip below; champions keep the browser's own title.
 const ipImg = (kind, id, label, cls) => {
   const attrs = kind === "item" ? { "data-item": id } : { title: label };
+  const sheet = kind === "champion" && IP_ICONS.champions[id];
+  if (sheet) return h("span", Object.assign({ class: `ip-icon ${sheet[0]} ${cls || ""}`, role: "img", "aria-label": label, style: sheet[1] }, attrs));
   return h("img", Object.assign({ class: `ip-icon ${cls || ""}`, alt: label,
-  src: `https://ddragon.leagueoflegends.com/cdn/${IP.data.version}/img/${kind}/${id}.png`,
+  src: (kind === "item" && IP_ICONS.items[id]) || `https://ddragon.leagueoflegends.com/cdn/${IP.data.version}/img/${kind}/${id}.png`,
   onerror: (e) => e.target.replaceWith(h("span", Object.assign({ class: `ip-icon ip-noimg ${cls || ""}` }, attrs), label.slice(0, 3))) }, attrs));
 };
 const ipItem = (id, cls) => ipImg("item", id, ipName(id), cls);

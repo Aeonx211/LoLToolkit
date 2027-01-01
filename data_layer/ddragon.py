@@ -6,9 +6,13 @@ BASE = "https://ddragon.leagueoflegends.com"
 USER_AGENT = "LoLInsightToolkit/0.1"
 
 
-def _fetch(url):
+def _fetch_bytes(url):
     with urlopen(Request(url, headers={"User-Agent": USER_AGENT}), timeout=30) as resp:
-        return json.load(resp)
+        return resp.read()
+
+
+def _fetch(url):
+    return json.loads(_fetch_bytes(url))
 
 
 class DataDragon:
@@ -51,6 +55,17 @@ class DataDragon:
         data = build(version)
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(data), encoding="utf-8")
+        return data
+
+    def image(self, name, version=None):
+        """A picture's bytes, such as "item/6653.png" or "sprite/champion0.png"."""
+        version = version or self.latest_version()
+        path = self._dir / version / "img" / name
+        if path.exists():
+            return path.read_bytes()
+        data = _fetch_bytes(f"{BASE}/cdn/{version}/img/{name}")
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(data)
         return data
 
     def champions(self, version=None):

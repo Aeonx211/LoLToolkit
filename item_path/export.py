@@ -2,13 +2,16 @@
 
     python -m item_path.export ["Name#TAG" ...] [--games N] [-o item_path.html]
 
-Defaults to both configured accounts. Fetches new games first, so it needs RIOT_API_KEY. Item and champion pictures load
-from Riot's Data Dragon; offline they fall back to short names."""
+Defaults to both configured accounts. Fetches new games first, so it needs RIOT_API_KEY. Item and champion pictures
+are built in too, so the page works where the internet is blocked."""
 
 import argparse
+import base64
 import json
+import struct
 import sys
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from champion_stats.export import HELPERS_END, STATIC, _script
@@ -28,6 +31,7 @@ PAGE = """<!doctype html>
 <link rel="icon" href="data:,">
 <style>
 {css}
+{sheets}
 main {{ max-width: 1440px; }}
 h1 {{ margin: 0 0 4px; font-size: 20px; }}
 </style>
@@ -52,6 +56,7 @@ h1 {{ margin: 0 0 4px; font-size: 20px; }}
 <script>
 const IP_EXPORT = {data};
 META = {{ champions: IP_EXPORT.champions }};
+IP_ICONS = IP_EXPORT.icons;
 (function () {{
   const pick = $("#ip-account"), players = IP_EXPORT.players;
   pick.replaceChildren(...players.map((p, i) => h("option", {{ value: i }}, `${{p.riot_id}} (${{p.games.length}} games)`)));
@@ -75,12 +80,48 @@ def _between(text, start, end):
     return text[begin:text.index(end, begin) + len(end)]
 
 
-def build_html(players, champions, exported_at=None):
-    """The page for a list of load_games() results, each with an `evidence` key."""
+def _data_url(png):
+    return "data:image/png;base64," + base64.b64encode(png).decode()
+
+
+def build_icons(dd, players):
+    """(icons for the page, CSS with the champion sheets). Champions use Riot's combined sheets, a fifth of the size."""
+    version = players[0]["version"]
+    frames = [(p["champion"], f["items"]) for d in players for g in d["games"] for p in g["players"] for f in p["frames"]]
+    wanted = {int(i) for d in players for i in d["catalog"]} | {i for _, items in frames for i in items}
+
+    def item(i):
+        try:
+            return i, _data_url(dd.image(f"item/{i}.png", version))
+        except OSError:  # not on Riot's site: the page shows a short name
+            return i, None
+
+    with ThreadPoolExecutor(8) as pool:
+        items = {i: url for i, url in pool.map(item, sorted(wanted)) if url}
+    known = {c.lower(): (c, info["image"]) for c, info in dd.champions(version).items()}
+    champions, sheets = {}, {}
+    for name in sorted({c.lower() for c, _ in frames}):
+        if name not in known:
+            continue
+        champion, at = known[name]
+        if at["sprite"] not in sheets:
+            png = dd.image(f"sprite/{at['sprite']}", version)
+            sheets[at["sprite"]] = (f"ip-sheet{len(sheets)}", png, struct.unpack(">II", png[16:24]))
+        cls, _, (width, height) = sheets[at["sprite"]]
+        place = lambda offset, size, whole: 100 * offset / (whole - size) if whole > size else 0
+        champions[champion] = [cls, f"background-size:{100 * width / at['w']:g}% {100 * height / at['h']:g}%;"
+                                    f"background-position:{place(at['x'], at['w'], width):.4g}% {place(at['y'], at['h'], height):.4g}%"]
+    css = "\n".join(f".{cls} {{ background-image: url({_data_url(png)}); }}" for cls, png, _ in sheets.values())
+    return {"items": items, "champions": champions}, css
+
+
+def build_html(players, champions, exported_at=None, icons=None, sheets=""):
+    """The page for a list of load_games() results, each with an `evidence` key. icons, sheets: from build_icons()."""
     app_js = (STATIC / "app.js").read_text(encoding="utf-8")
-    payload = {"players": players, "champions": champions}
+    payload = {"players": players, "champions": champions, "icons": icons or {"items": {}, "champions": {}}}
     return PAGE.format(
         css=(STATIC / "style.css").read_text(encoding="utf-8"),
+        sheets=sheets,
         exported=time.strftime("%b %d, %Y", time.localtime(exported_at or time.time())),
         helpers=_script(app_js[:app_js.index(HELPERS_END)]),
         chart=_script(_between(app_js, CHART_START, CHART_END)),
@@ -101,7 +142,8 @@ def main(argv=None):
     players = [{**load_games(layer, dd, r, args.games, progress=lambda m: print(m, file=sys.stderr)),
                 "evidence": evidence.load()} for r in args.riot_ids]
     champions = {c["id"]: c["name"] for c in dd.champions().values()}
-    Path(args.output).write_text(build_html(players, champions), encoding="utf-8")
+    icons, sheets = build_icons(dd, players)
+    Path(args.output).write_text(build_html(players, champions, icons=icons, sheets=sheets), encoding="utf-8")
     print(f"Wrote {args.output}", file=sys.stderr)
 
 
