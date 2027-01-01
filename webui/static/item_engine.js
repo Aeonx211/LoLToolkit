@@ -54,6 +54,7 @@ const ItemEngine = (() => {
     clear: 0.06, clearUntil: 20, // burn items speed up camps; fades out by this minute
     usualGold: 1.05, goldSpread: 0.18, // a normal Lillia's gold against the average carry's, and how far is fully ahead
     mineEdge: 0.25, teamEdge: 0.1, fullLead: 5000, // where "ahead" starts: 9.5% more gold than the average carry; a 500 team lead
+    critSoon: 0.2,            // whoever has started on crit has about this much more six minutes later; whoever hasn't rarely starts
     carryFocus: 0.3,          // how far the damage I expect to take moves from the team average to the fed carry
     usualMinutes: 10, carryShare: 0.35, carryLean: -0.06, // a fed enemy with this share of the threat is a carry to survive
     // After the first item, boots come before the next one unless she has a full item's worth of gold and parts: Emerald+
@@ -150,8 +151,9 @@ const ItemEngine = (() => {
       e.crit = Math.min(1, stat(1) * (DOUBLE_CRIT.includes(e.champion) ? 2 : 1));
       const role = e.prof.tags[0], lean = role === "Marksman" ? [0.6, 0.3] : role === "Fighter" ? [0.25, 0.5] : [0.05, 0.5];
       e.attacks = FIXED_SPEED.includes(e.champion) ? 0 : clamp(lean[0] + lean[1] * e.attackSpeed, 0, 0.9);
-      const hit = e.items.includes(INFINITY_EDGE) ? 2.3 : 2, landed = (e.crit * hit) / (1 + e.crit * (hit - 1)); // share of attack damage that is in crits
-      e.crits = e.crit ? Math.max(e.attacks, 0.6) * landed : 0;
+      const hit = e.items.includes(INFINITY_EDGE) ? 2.3 : 2, soon = e.crit && Math.min(1, e.crit + JUDGEMENT.critSoon); // I own the counter for the rest of the game
+      const landed = (soon * hit) / (1 + soon * (hit - 1)); // share of attack damage that is in crits
+      e.crits = soon ? Math.max(e.attacks, 0.6) * landed : 0;
     }
     const healing = sum(enemies.map((e) => e.healScore));
     // 0 to 1: how much their healing matters by now.

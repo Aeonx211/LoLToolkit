@@ -120,6 +120,8 @@ const tests = {
     const none = rels(), crit = rels(["Jinx", [IE, COLLECTOR, LDR]]), two = rels(["Jinx", [IE, COLLECTOR, LDR]], ["Garen", [IE, COLLECTOR]]), onHit = rels(["Jinx", [GUINSOO, WITS]]);
     assert.deepStrictEqual([none.st.crits, crit.st.enemies.find((e) => e.champion === "Jinx").crit], [0, 0.75]);
     assert(crit.randuin.def > none.randuin.def && two.randuin.def > crit.randuin.def);
+    const jinx = (r) => r.st.enemies.find((e) => e.champion === "Jinx").crits, share = (c) => 2 * c / (1 + c);
+    assert(jinx(rels(["Jinx", [COLLECTOR]])) > 0.6 * share(0.25) + 0.05 && jinx(none) === 0, "someone building crit will have more soon");
     assert(onHit.frozen.def > none.frozen.def && Math.abs(onHit.randuin.def - none.randuin.def) < 0.02);
     assert(crit.randuin.reasons.some((t) => t.includes("Jinx (75% crit)")) && onHit.frozen.reasons.some((t) => t.includes("slows Jinx")));
   },
