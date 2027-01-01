@@ -132,10 +132,13 @@ function ipPath(st, plan) {
   const owned = plan.owned.map((id, n) => h("li", { class: "owned" }, ipItem(id), h("div", null, h("b", null, ipName(id)), h("div", { class: "muted" }, `Item ${n + 1}, owned`))));
   const bootId = plan.boots || plan.bootsRanked[0].id, bootRow = plan.bootsRanked.find((r) => r.id === bootId);
   const bestBoots = plan.bootsRanked[0];
+  // Boots aren't scored against items, so say where they go: after the first item, before the second.
+  const first = plan.path[0], bootsLater = !plan.boots && !plan.owned.length && first;
+  const when = !first ? "Boots" : bootsLater ? `Boots, finished after ${first.pick.name} (buy the basic 300g pair early)` : `Boots, before ${first.pick.name}`;
   const boots = h("li", { class: plan.boots ? "owned" : "" }, ipItem(bootId), h("div", null, h("b", null, ipName(bootId)),
     h("div", { class: "muted" }, plan.boots
       ? (bestBoots.id === plan.boots ? "Boots, owned. Right pair for this game." : `Boots, owned. The engine prefers ${bestBoots.name}: ${bestBoots.reasons[0]}.`)
-      : `Boots: ${bootRow.reasons.join("; ")}.`)));
+      : `${when}. ${ipSentence(bootRow.reasons)}`)));
   plan.path.forEach((p, n) => slots.push(h("li", { class: n === 0 ? "next" : "" }, ipItem(p.pick.id), h("div", null,
     h("b", null, p.pick.name), h("span", { class: "muted" }, ` ${p.pick.cost}g`),
     h("div", { class: "ip-why" }, `${p.fixed ? "Your opening. " : ""}${ipSentence(p.pick.reasons)}`),
@@ -144,7 +147,7 @@ function ipPath(st, plan) {
     plan.next && h("div", { class: "ip-buy" }, ipItem(plan.next.id), h("div", null,
       h("b", null, plan.next.finishes ? `Finish ${plan.next.name}` : `Buy ${plan.next.name}`),
       h("div", { class: "muted" }, `You have ${st.me.cash} gold.`))),
-    h("ol", { class: "ip-path" }, owned, boots, slots),
+    h("ol", { class: "ip-path" }, owned, bootsLater ? [slots[0], boots, slots.slice(1)] : [boots, slots]),
     h("p", { class: "muted ip-note" }, "Later slots assume their items and stats stay as they are now, so expect them to move."));
 }
 
