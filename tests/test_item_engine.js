@@ -74,6 +74,14 @@ const tests = {
       assert.strictEqual(p.pick.id, c.ranked[0].id);
     }
   },
+  "long fights are what make Riftmaker and Liandry's good"() {
+    const J = E.JUDGEMENT, was = J.fightSeconds;
+    const rel = (seconds, id, items) => { J.fightSeconds = seconds; return E.nextChoice(data, at(game(TEAMS.ad, { items })), []).ranked.find((r) => r.id === id).rel; };
+    try {
+      assert(rel(12, ID.rift, [ID.liandry]) > rel(4, ID.rift, [ID.liandry]));
+      assert(rel(12, ID.liandry, []) >= rel(4, ID.liandry, []));
+    } finally { J.fightSeconds = was; }
+  },
   "confidence follows what good players buy, then the fight"() {
     const ranked = (items) => E.nextChoice(data, at(game(TEAMS.ad, { items })), open).ranked, get = (rs, id) => rs.find((r) => r.id === id).conf;
     const a = ranked(open);

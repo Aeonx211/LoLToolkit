@@ -1,7 +1,7 @@
 "use strict";
 // Lillia item recommendations from one moment of a match. No DOM here, so Node can test it.
 //
-// A build is worth (damage it deals)^w * (time it survives)^(1-w) in an 8-second fight against these five enemies.
+// A build is worth (damage it deals)^w * (time it survives)^(1-w) in a 12-second fight against these five enemies.
 // An item's score is how much it raises that, plus a small utility bonus, divided by a power of its cost. The numbers
 // in ITEM_FACTS and LILLIA come from Meraki / Data Dragon (patch 16.24); everything in JUDGEMENT is a hand-set opinion.
 const ItemEngine = (() => {
@@ -12,8 +12,9 @@ const ItemEngine = (() => {
     r: { base: [100, 150, 200], ap: 0.4 },
     burn: { pct: 0.05, perAp: 0.000125, seconds: 3 },
     heal: { lo: 6, hi: 90, ap: 0.3, seconds: 3, extraTarget: 0.15 },
+    prance: 0.0012,           // bonus movement speed per ability power, at four stacks of her Q passive
   };
-  const CONQUEROR = { lo: 1.8, hi: 4, stacks: 12, heal: 0.08 };
+  const CONQUEROR = { lo: 1.8, hi: 4, stacks: 12, heal: 0.08, full: 5 }; // full: seconds of fighting until fully stacked
   const RUNE_AP = 18; // two adaptive shards
 
   // Ids used by name below.
@@ -26,7 +27,9 @@ const ItemEngine = (() => {
   const EXCLUSIVE = [[ID.void, ID.crypt, ID.blood]];
 
   const JUDGEMENT = {
-    fightSeconds: 8,
+    // Stored games: 7.4 seconds (median) from her first to last kill, assist or death in a fight, and it starts before that.
+    fightSeconds: 12,
+    speedValue: 0.15,         // damage gained per point of bonus movement speed (a guess; 0.35 made Rabadon's the top third item far too often)
     targetsHit: 1.8,          // enemies an average ability reaches, for healing
     edgeHit: 0.75, centreHit: 0.6, ultShare: 0.5, // how often Q's edge / W's centre land, and fights where R is up
     weight: 0.5,              // damage vs staying alive
@@ -42,9 +45,9 @@ const ItemEngine = (() => {
     usualGold: 1.05, goldSpread: 0.18, // a normal Lillia's gold against the average carry's, and how far is fully ahead
     mineEdge: 0.25, teamEdge: 0.1, fullLead: 5000, // where "ahead" starts: 9.5% more gold than the average carry; a 500 team lead
     fedMargin: 0.15, fedGold: 500, // an enemy is fed with this much more gold than our player in the same role
-    // Fitted on 665 purchases by 66 Emerald+ players, each predicted from the others: picks alone named the item 69.5% of
-    // the time, the fight alone 23%, both 69.6% with the best-calibrated chances.
-    pickFit: 2, pickSmooth: 5, fightFit: 8,
+    // Fitted on 827 purchases by 81 Emerald+ players, each predicted from the others: picks alone named the item 70.9% of
+    // the time, the fight alone 35.7%, both 70.4% with slightly better-calibrated chances.
+    pickFit: 2, pickSmooth: 5, fightFit: 12,
     closeCall: 0.9,           // alternatives within 90% of the best count as a close call
   };
 
@@ -52,6 +55,9 @@ const ItemEngine = (() => {
   const sum = (xs) => xs.reduce((a, b) => a + b, 0);
   const growth = (level) => (level - 1) * (0.7025 + 0.0175 * (level - 1));
   const byLevel = (lo, hi, level) => lo + ((hi - lo) * (level - 1)) / 17;
+  // Average over a fight of T seconds of a bonus that gains `step` every second up to `max`.
+  const ramp = (step, max, T) => { const t = max / step; return T <= t ? (step * T) / 2 : max * (1 - t / 2 / T); };
+  const after = (seconds, T) => Math.max(0, 1 - seconds / T); // share of the fight left once something is switched on
   const profileOf = (data, champion) => data.profiles[champion] || { mix: [0.5, 0.5, 0], dpm: 700, cc: 0.8, heal: 0, tags: [] };
 
   // Skill order Q > W > E with R at 6 / 11 / 16, which is how she is played.
@@ -155,7 +161,7 @@ const ItemEngine = (() => {
     const level = st.me.lvl, g = growth(level), base = data.lillia, has = (id) => build.includes(id);
     const t = {};
     for (const id of build) for (const [k, v] of Object.entries((data.catalog[id] || {}).stats || {})) t[k] = (t[k] || 0) + v;
-    const conq = byLevel(CONQUEROR.lo, CONQUEROR.hi, level) * CONQUEROR.stacks * 0.7;
+    const conq = byLevel(CONQUEROR.lo, CONQUEROR.hi, level) * CONQUEROR.stacks * ramp(1 / CONQUEROR.full, 1, JUDGEMENT.fightSeconds);
     let ap = (t.ap || 0) + RUNE_AP + conq;
     if (has(ID.rift)) ap += 0.02 * (t.hp || 0);
     if (has(ID.blackfire)) ap *= 1 + 0.04 * JUDGEMENT.targetsHit;
@@ -179,10 +185,13 @@ const ItemEngine = (() => {
     if (r.r) magic += J.ultShare * (L.r.base[r.r - 1] + L.r.ap * b.ap);
     magic += (T / L.burn.seconds) * (L.burn.pct + L.burn.perAp * b.ap) * e.hp;
     let amp = 1;
-    if (b.has(ID.liandry)) { magic += 0.02 * T * e.hp; amp += 0.05; }
-    if (b.has(ID.blackfire)) magic += (T / 3) * (60 + 0.06 * b.ap);
-    if (b.has(ID.rift)) amp += 0.06;
-    if (b.has(ID.shadow)) amp += 0.2 * 0.4;
+    // Dream Dust is ability damage, so its last tick starts an item burn that runs three seconds after the dust ends.
+    const burning = T + 3;
+    if (b.has(ID.liandry)) { magic += 0.02 * burning * e.hp; amp *= 1 + ramp(0.02, 0.06, T); }
+    if (b.has(ID.blackfire)) magic += (burning / 3) * (60 + 0.06 * b.ap);
+    if (b.has(ID.rift)) amp *= 1 + ramp(0.02, 0.08, T);
+    if (b.has(ID.shadow)) amp *= 1 + 0.2 * 0.4;
+    amp *= 1 + J.speedValue * L.prance * b.ap;
     if (b.has(ID.despair)) magic += 2 * 0.03 * b.bonusHp;
     let mr = e.mr;
     if (b.has(ID.blood)) mr *= 1 - 0.3 * 0.75; // ramps up over four hits
@@ -208,8 +217,8 @@ const ItemEngine = (() => {
       * (1 + LILLIA.heal.extraTarget * (J.targetsHit - 1));
     let vamp = b.omnivamp;
     if (b.has(ID.greaves)) vamp += 0.006 * Math.min(10, st.me.kda[0] + st.me.kda[2]);
-    if (b.has(ID.rift)) vamp += 0.1 * 0.5;
-    heal += dealt * J.targetsHit * (vamp + CONQUEROR.heal * 0.5);
+    if (b.has(ID.rift)) vamp += 0.1 * after(4, T); // only at full stacks
+    heal += dealt * J.targetsHit * (vamp + CONQUEROR.heal * after(CONQUEROR.full, T));
     if (b.has(ID.despair)) heal += 2 * 2.5 * 0.03 * b.bonusHp * J.targetsHit * 0.65;
     if (b.has(ID.visage)) heal *= 1.25;
     let [physical, magic, real] = st.mix;
@@ -224,6 +233,7 @@ const ItemEngine = (() => {
     if (b.has(ID.banshee)) survive *= 1 + J.spellShield + J.spellShieldVsMagic * st.mix[1];
     if (b.has(ID.rylai)) survive *= 1 + J.slow * 0.5;
     if (b.has(ID.cosmic)) survive *= 1 + J.cosmicSpeed * 0.5;
+    survive *= 1 + J.speedValue * LILLIA.prance * b.ap * 0.5;
     return { offence, survive, stats: b };
   }
 
