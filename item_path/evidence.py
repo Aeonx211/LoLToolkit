@@ -40,13 +40,13 @@ def purchase_minutes(timeline, participant_id):
 
 
 def slot_rows(match, timeline, puuid, items):
-    """[(slot, item id, won, win chance at purchase)] for one game; slot is "1".."5" or "boots"."""
+    """[(slot, item id, won, win chance at purchase)] for one game; slot is "1".."5", "boots" or "pet"."""
     row, states = game_row(match, timeline, puuid, items), match_states(match, timeline, puuid, items)
     if not row or not states:
         return []
     pid = next(p["participantId"] for p in match["info"]["participants"] if p["puuid"] == puuid)
     bought, out = purchase_minutes(timeline, pid), []
-    for slot, item in [*((str(n), i) for n, i in enumerate(row["items"][:5], 1)), ("boots", row["boots"])]:
+    for slot, item in [*((str(n), i) for n, i in enumerate(row["items"][:5], 1)), ("boots", row["boots"]), ("pet", row["pet"])]:
         if item not in bought:
             continue
         minute = min(int(bought[item]), len(states["times"]) - 1)

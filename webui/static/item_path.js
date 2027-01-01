@@ -267,6 +267,19 @@ function ipRead(st) {
     h("ul", { class: "ip-list" }, st.why.length ? st.why.map((w) => h("li", null, w.text)) : h("li", null, "Nothing special: damage and survival count equally.")));
 }
 
+const IP_PETS = [1101, 1102, 1103];
+function ipPets(st) {
+  const g = IP.game, me = g.players.find((p) => p.me), rival = g.players.find((p) => !p.ally && p.role === "JUNGLE");
+  const stage = (p) => (p.pet_grown && st.minute >= p.pet_grown ? `fully grown since ${p.pet_grown}:00` : "still growing");
+  return h("div", { class: "card" }, h("h3", null, "Jungle pet"),
+    rival && rival.pet && h("p", { class: "ip-note" }, `${champName(rival.champion)} took `, ipLabel(rival.pet), `, ${stage(rival)}.`),
+    h("ul", { class: "ip-rank" }, IP_PETS.map((id) => h("li", null, ipItem(id), h("div", null,
+      h("div", null, ipLabel(id), id === me.pet && h("span", { class: "ip-tag" }, "you took this")),
+      id === me.pet && h("div", { class: "ip-why" }, `${stage(me)[0].toUpperCase()}${stage(me).slice(1)}.`),
+      h("div", null, ipRecord("pet", id)))))),
+    h("p", { class: "muted ip-note" }, "Records only. The pet isn't part of the item scores yet."));
+}
+
 // What the player's own games say, independent of the open match.
 function ipLessons() {
   const ev = IP.data.evidence.mine["3"] || {}, groups = { "Ability power items": [0, 0, 0], "Jak'Sho": [0, 0, 0], "Magic resist only": [0, 0, 0], "Armor only": [0, 0, 0] };
@@ -317,7 +330,7 @@ function ipUpdate() {
     ipSegment("Opening", [[true, "Liandry's, Riftmaker"], [false, "Engine's choice"]], IP.opening, (v) => { IP.opening = v; ipUpdate(); }),
     changed && h("button", { type: "button", class: "small", onclick: () => { IP.whatIf = { enemies: {} }; ipUpdate(); } }, "Back to the real game"),
     h("p", { class: "muted ip-note ip-rules" }, "These follow the game as you drag. Lillia usually has about 5% more gold than the average carry (everyone but supports), so you count as ahead from 10% more and behind below level. Your team counts as ahead or behind past 500 gold. Click one to pin it as a what-if, and click it again to let go."));
-  fill($("#ip-body"), h("div", { class: "ip-cols" }, h("div", null, ipPath(st, plan), ipRead(st)), h("div", null, ipThird(st)), h("div", null, ipEnemies(st))));
+  fill($("#ip-body"), h("div", { class: "ip-cols" }, h("div", null, ipPath(st, plan), ipRead(st), ipPets(st)), h("div", null, ipThird(st)), h("div", null, ipEnemies(st))));
 }
 
 // ---------- web UI only ----------

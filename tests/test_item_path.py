@@ -10,7 +10,7 @@ from item_path.catalog import item_about
 from item_path.evidence import tally, win_chance
 from item_path.export import build_html
 from item_path.profiles import load as load_profiles, summarize
-from item_path.states import inventories, match_states
+from item_path.states import inventories, match_states, pet_of
 
 from .test_champion_stats import ME, lillia_match, with_events
 
@@ -51,6 +51,13 @@ class InventoryTests(unittest.TestCase):
         bag = bags(item_event(30, "PURCHASED", 1052), item_event(40, "UNDO", beforeId=1052, afterId=0),
                    item_event(70, "PURCHASED", 1001), item_event(130, "SOLD", 1001))
         self.assertEqual([bag[1], bag[2], bag[3]], [[], [1001], []])
+
+
+class PetTests(unittest.TestCase):
+    def test_pet_and_when_it_was_grown(self):
+        self.assertEqual(pet_of([[], [1101], [1101, 1001], [1001], [1001]]), (1101, 3))
+        self.assertEqual(pet_of([[1102], [1101], [1101]]), (1101, None))  # swapped at the shop, game ended early
+        self.assertEqual(pet_of([[], [1001]]), (None, None))
 
 
 class StateTests(unittest.TestCase):

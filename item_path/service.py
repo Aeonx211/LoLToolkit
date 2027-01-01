@@ -1,5 +1,6 @@
 from build_sim.data import parse_item_stats
 from champion_stats.backfill import backfill
+from champion_stats.rows import PETS
 from data_layer import BULK, DataDragon, DataLayer
 from live_advisor.build_predict import is_legendary
 from live_advisor.healing import GW_CONSIDER, GW_HIGH, ITEM_CAP, ITEM_WEIGHT, item_heal_kinds
@@ -20,6 +21,7 @@ def static_payload(dd: DataDragon, games):
     known = profiles.load()
     used = {p["champion"] for g in games for p in g["players"]}
     owned = {i for g in games for p in g["players"] for f in p["frames"] for i in f["items"]}
+    owned |= set(PETS)
     names = item_names(items)
     finished = [int(i) for i, d in items.items() if is_legendary(d)]
     catalog = build_catalog(items)

@@ -1,7 +1,7 @@
 """One match as minute-by-minute states: what everyone owned, their real stats, gold and damage so far. Uses only what
 had happened by each minute, so a recommendation never sees the future."""
 
-from champion_stats.rows import is_remake
+from champion_stats.rows import PETS, is_remake
 
 # Items that turn into another item by themselves, with no purchase event.
 TRANSFORMS = {3003: 3040, 3004: 3042, 3119: 3121}
@@ -60,6 +60,14 @@ def inventories(timeline, items, minutes):
     return out
 
 
+def pet_of(bag_by_minute):
+    """(jungle pet id, first minute it was fully grown and left the inventory or None), or (None, None)."""
+    held = [next((i for i in bag if i in PETS), None) for bag in bag_by_minute]
+    pet = next((i for i in reversed(held) if i), None)
+    last = max((n for n, i in enumerate(held) if i), default=0)
+    return pet, last + 1 if pet and last + 1 < len(held) else None
+
+
 def match_states(match, timeline, puuid, items):
     """The match from `puuid`'s side, or None for a remake or a game they weren't in."""
     info = match["info"]
@@ -100,6 +108,8 @@ def match_states(match, timeline, puuid, items):
             })
         players.append({"champion": p["championName"], "role": p.get("teamPosition") or "",
                         "ally": p["teamId"] == me["teamId"], "me": p is me, "frames": rows})
+        if players[-1]["role"] == "JUNGLE":
+            players[-1]["pet"], players[-1]["pet_grown"] = pet_of(bags.get(pid, []))
     return {
         "match_id": match["metadata"]["matchId"], "start": info.get("gameStartTimestamp") or info.get("gameCreation"),
         "patch": ".".join((info.get("gameVersion") or "").split(".")[:2]), "queue": info.get("queueId"),
