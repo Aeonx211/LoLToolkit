@@ -15,6 +15,7 @@ import sqlite3
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
+from champion_stats.population import MIX
 from champion_stats.rows import game_row
 from data_layer import DataDragon, Store, load_settings
 from data_layer.config import ROOT
@@ -101,7 +102,8 @@ def build(settings):
 
 def build_high(settings, path):
     db, mine = _open(path), _mine(settings)
-    jobs = [(m, p, "high") for m, p in db.execute("SELECT match_id, puuid FROM focus_games") if p not in mine]
+    jobs = [(m, p, "high") for m, p, tier in db.execute("SELECT match_id, puuid, tier FROM focus_games")
+            if p not in mine and tier in MIX]
     db.close()
     return {"games": {"high": len(jobs)}, "players": len({j[1] for j in jobs}),
             **_tally_games(path, settings.cache_dir, jobs)}

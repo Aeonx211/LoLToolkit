@@ -21,10 +21,11 @@ from data_layer import DataDragon, DataLayer, RiotApiError, RiotClient, Store, l
 from .rows import is_remake
 
 DIVISIONS = ("I", "II", "III", "IV")
-TIERS = ("CHALLENGER", "GRANDMASTER", "MASTER", "DIAMOND", "EMERALD")
-APEX = TIERS[:3]
+APEX = ("CHALLENGER", "GRANDMASTER", "MASTER")
+# Share of games wanted from each tier. No Challenger: it plays too differently from Emerald to learn a build from.
+MIX = {"MASTER": 0.45, "DIAMOND": 0.35, "EMERALD": 0.15, "GRANDMASTER": 0.05}
 SOLO = 420
-GAMES_PER_PLAYER = 15  # so a few heavy players can't dominate
+GAMES_PER_PLAYER = 10  # so a few heavy players can't dominate
 GIVE_UP_AFTER = 12     # matches checked with none on the champion
 MIN_POINTS = 20_000    # below this, almost every match checked is some other champion
 
@@ -55,12 +56,16 @@ class Population:
         self.run("INSERT OR REPLACE INTO ladder_players VALUES (?, ?, ?, ?, ?, 0)", (puuid, champion, tier, points, last_play))
 
     def next_candidate(self, champion, since_ms):
-        """The uncrawled player with the most mastery in the tier with the fewest games so far, so every rank fills up."""
-        rows = self.run(
-            "SELECT puuid, tier FROM ladder_players p WHERE champion=? AND crawled=0 AND points>=? AND last_play>=? "
-            "ORDER BY (SELECT COUNT(*) FROM focus_games g WHERE g.tier = p.tier), points DESC LIMIT 1",
-            (champion, MIN_POINTS, since_ms))
-        return rows[0] if rows else None
+        """The uncrawled player with the most mastery, from the tier furthest below its share of MIX."""
+        best = self.run(
+            "SELECT puuid, tier, MAX(points) FROM ladder_players WHERE champion=? AND crawled=0 AND points>=? AND last_play>=? "
+            "GROUP BY tier", (champion, MIN_POINTS, since_ms))
+        games = self.counts()[2]
+        best = [r for r in best if r[1] in MIX]
+        return min(best, key=lambda r: games.get(r[1], 0) / MIX[r[1]])[:2] if best else None
+
+    def checked(self):
+        return dict(self.run("SELECT tier, COUNT(*) FROM ladder_players GROUP BY tier"))
 
     def finish_player(self, puuid):
         self.run("UPDATE ladder_players SET crawled=1 WHERE puuid=?", (puuid,))
@@ -73,38 +78,37 @@ class Population:
         return checked, found, dict(self.run("SELECT tier, COUNT(*) FROM focus_games GROUP BY tier"))
 
 
-def ladder(client, pop, stop):
-    """(puuid, tier) from every tier in turn: a page of each, then the next page, skipping pages already finished."""
-    ladders = [(t, d) for t in TIERS for d in (("I",) if t in APEX else DIVISIONS)]
+def tier_players(client, pop, tier):
+    """Every puuid in a tier: a page of each division, then the next page, skipping pages already finished."""
+    divisions = ["I"] if tier in APEX else list(DIVISIONS)
     for page in itertools.count(1):
-        alive = []
-        for tier, division in ladders:
-            if stop():
-                return
+        for division in list(divisions):
             done = pop.run("SELECT size FROM ladder_pages WHERE tier=? AND division=? AND page=?", (tier, division, page))
-            if done:
-                if done[0][0]:
-                    alive.append((tier, division))
-                continue
-            players = client.ladder_page(tier, division, page)
-            for p in players:
-                yield p["puuid"], tier
-            pop.run("INSERT OR REPLACE INTO ladder_pages VALUES (?, ?, ?, ?)", (tier, division, page, len(players)))
-            if players:
-                alive.append((tier, division))
-        ladders = alive
-        if not ladders:
+            size = done[0][0] if done else None
+            if size is None:
+                players = client.ladder_page(tier, division, page)
+                yield from (p["puuid"] for p in players)
+                size = len(players)
+                pop.run("INSERT OR REPLACE INTO ladder_pages VALUES (?, ?, ?, ?)", (tier, division, page, size))
+            if not size:
+                divisions.remove(division)
+        if not divisions:
             return
 
 
 def discover(client, pop, champion, champion_id, stop):
-    for puuid, tier in ladder(client, pop, stop):
-        if stop():
-            return
-        if pop.known(puuid):
-            continue
-        m = client.champion_mastery(puuid, champion_id) or {}
-        pop.add_player(puuid, champion, tier, m.get("championPoints", 0), m.get("lastPlayTime", 0))
+    """Check players for the champion, always from the tier furthest below its share of MIX."""
+    checked = {t: 0 for t in MIX} | {t: n for t, n in pop.checked().items() if t in MIX}
+    ladders = {t: tier_players(client, pop, t) for t in MIX}
+    while ladders and not stop():
+        tier = min(ladders, key=lambda t: checked[t] / MIX[t])
+        puuid = next(ladders[tier], None)
+        if puuid is None:
+            del ladders[tier]
+        elif not pop.known(puuid):
+            m = client.champion_mastery(puuid, champion_id) or {}
+            pop.add_player(puuid, champion, tier, m.get("championPoints", 0), m.get("lastPlayTime", 0))
+            checked[tier] += 1
 
 
 def fetch(layer, match_id, puuid, champion):

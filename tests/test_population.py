@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from champion_stats.population import GAMES_PER_PLAYER, GIVE_UP_AFTER, Population, crawl, discover
+from champion_stats.population import GAMES_PER_PLAYER, GIVE_UP_AFTER, MIX, Population, crawl, discover
 from data_layer import DataLayer, RiotClient, Store
 
 from .fixtures import build_match
@@ -87,6 +87,19 @@ class PopulationTests(unittest.TestCase):
             self.assertEqual(self.go(client), [])
             self.assertEqual(sum(c[0] == "match" for c in client.calls), 2 * GIVE_UP_AFTER)
             self.assertFalse([c for c in client.calls if c[0] == "timeline"])
+
+    def test_tiers_fill_in_the_wanted_shares(self):
+        client = FakeClient()
+        client.LADDER = {(t, "I", 1): [f"{t}{n}" for n in range(200)] for t in [*MIX, "CHALLENGER"]}
+        client.MASTERY = {p: (50_000, 2_000_000) for page in client.LADDER.values() for p in page}
+        left = iter(range(101))
+        discover(client, self.pop, "Lillia", 876, lambda: next(left, 100) >= 100)
+        self.assertEqual(self.pop.checked(), {t: round(100 * share) for t, share in MIX.items()})
+        for n in range(100):
+            puuid, tier = self.pop.next_candidate("Lillia", 0)
+            self.pop.add_game(f"g{n}", puuid, tier, "16.24")
+            self.pop.finish_player(puuid)
+        self.assertEqual(self.pop.counts()[2], {t: round(100 * share) for t, share in MIX.items()})
 
     def test_players_who_stopped_playing_are_skipped(self):
         self.assertEqual(self.go(FakeClient(), since=3_000), [])
