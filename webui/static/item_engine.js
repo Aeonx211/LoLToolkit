@@ -44,7 +44,9 @@ const ItemEngine = (() => {
     rookernUp: 0.8,           // how much of Kaenic Rookern's shield counts: poke can use it up early, but that is still damage not taken
     needsBody: 0.02,          // and one with no health, armor or magic resist costs her this much: she fights up close
     carryNeedsDamage: 0.08,   // and up to this much more when fully ahead
-    costPower: 0.5, costPowerBehind: 0.8, // behind, cheap items count for more
+    // How much price counts. The same when behind: high-rank second items cost 3,056 gold behind and 3,046 ahead, and
+    // counting price for more there named the item 23% of the time instead of 39%.
+    costPower: 0.5,
     stasisUsed: 0.5,          // I don't always press Hourglass; high-rank players are assumed to
     stasis: 0.1, stasisVsBurst: 0.3, spellShield: 0.05, spellShieldVsMagic: 0.1,
     slow: 0.06, cryptHeal: 0.025, swiftSpeed: 0.03, bootsHaste: 0.01,
@@ -242,7 +244,7 @@ const ItemEngine = (() => {
     const frontline = allies.filter((p) => p.prof.tags[0] === "Tank" || (ehp(p) > 1.25 * mid && !BACKLINE.includes(p.prof.tags[0])));
 
     const J = JUDGEMENT, why = [];
-    let w = J.weight, utility = 1, costPower = J.costPower;
+    let w = J.weight, utility = 1;
     const shift = (d, text) => { w += d; why.push({ d, text }); };
     if (!frontline.length) shift(J.noFrontline, "No ally can stand in front, so you have to survive longer.");
     const carry = enemies.slice().sort((a, b) => b.share - a.share)[0];
@@ -256,16 +258,15 @@ const ItemEngine = (() => {
     else if (myState < 0 && teamState > 0) {
       shift(J.behindWithLead * -mine, "The team is ahead and you aren't: be the body and the crowd control, not the carry.");
       utility = 1 + 0.4 * -mine;
-    } else if (myState < 0) shift(J.behindTogether * -mine, "You're behind: cheap items that work now beat expensive scaling.");
-    if (mine < 0) costPower += J.costPowerBehind * -mine;
+    } else if (myState < 0) shift(J.behindTogether * -mine, "You're behind: staying alive counts for a little more until you catch up.");
 
     // Later in this game, for planning ahead. Who is ahead stays as it is now: nobody knows how that will change.
-    const later = (to) => (to <= at ? null : { ...situation(data, grown(game, at, to), to, whatIf), w: clamp(w, 0.3, 0.72), utility, costPower, mine, team, myState, teamState });
+    const later = (to) => (to <= at ? null : { ...situation(data, grown(game, at, to), to, whatIf), w: clamp(w, 0.3, 0.72), utility, mine, team, myState, teamState });
 
     return { later, minute: at, me, allies, allyMix, allyMagic, enemies, mix, magicShare, lead, mine, team, myState, teamState, ratio, carryGold, fedCarry, frontline, healing, wounds, crits,
       burst: tagShare("Assassin"), autos,
       cc: sum(enemies.map((e) => e.prof.cc)), enemyHp: sum(enemies.map((e) => e.hp)) / 5, enemyMr: sum(enemies.map((e) => e.mr)) / 5,
-      w: clamp(w, 0.3, 0.72), utility, costPower, why };
+      w: clamp(w, 0.3, 0.72), utility, why };
   }
 
   // ---------- what a build does ----------
@@ -440,7 +441,7 @@ const ItemEngine = (() => {
         - (kind === "item" && build.length && !["hp", "armor", "mr"].some((k) => (item.stats || {})[k]) ? JUDGEMENT.needsBody : 0);
       const value = st.w * off + (1 - st.w) * def + util;
       const ref = kind === "boots" ? 1100 : 3000;
-      out.push({ id, name: item.name, cost: item.cost, off, def, util, value, score: value / Math.pow(item.cost / ref, st.costPower) });
+      out.push({ id, name: item.name, cost: item.cost, off, def, util, value, score: value / Math.pow(item.cost / ref, JUDGEMENT.costPower) });
     }
     out.sort((a, b) => b.score - a.score);
     for (const r of out) { r.rel = r.score / out[0].score; r.reasons = reasons(data, st, build, r.id, r); }
@@ -490,7 +491,7 @@ const ItemEngine = (() => {
     const worn = owned.concat(have || boots[0].id), ranked = rank(data, st, worn, "item");
     const pressed = new Map(rank(data, { ...st, stasisUsed: 1 }, worn, "item").map((r) => [r.id, r.rel]));
     for (const r of ranked) r.highRel = pressed.get(r.id); // for the high-rank bar
-    for (const r of boots) r.score *= Math.pow(3000 / 1100, st.costPower); // rank() prices boots against other boots
+    for (const r of boots) r.score *= Math.pow(3000 / 1100, JUDGEMENT.costPower); // rank() prices boots against other boots
     const planned = slot <= (opening || []).length && opening.find((i) => !owned.includes(i) && data.catalog[i]);
     const fixed = planned ? ranked.find((r) => r.id === planned) : null;
     const rich = (st.me.saved || 0) >= JUDGEMENT.fullItem;

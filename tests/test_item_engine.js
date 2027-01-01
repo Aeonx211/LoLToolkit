@@ -47,7 +47,10 @@ const tests = {
     assert(w({ me: 1, team: 1 }) > w({}), "both ahead leans to damage");
     assert(w({ me: 1, team: -1 }) < w({ me: 1, team: 1 }), "carrying a losing team means staying alive");
     assert(w({ me: -1, team: 1 }) < w({}), "behind on a winning team plays for the others");
-    assert(at(g, { me: -1 }).costPower > at(g).costPower, "behind, cheap items count for more");
+  },
+  "price counts the same when behind"() {
+    const price = (whatIf) => { const r = E.rank(data, at(game(TEAMS.ad), whatIf), open, "item").find((x) => x.id === ID.zhonya); return (r.value / r.score).toFixed(9); };
+    assert.strictEqual(price({ me: -1 }), price({ me: 1 }));
   },
   "ahead, damage gains on pure resists; behind on a winning team it's the reverse"() {
     const g = game(TEAMS.ap), edge = (whatIf) => { const s = scores(at(g, whatIf)); return s[ID.shadow] / s[ID.kaenic]; };
@@ -93,7 +96,7 @@ const tests = {
   "later items in a path are for a grown-up game, and who is ahead stays the same"() {
     const st = at(game(TEAMS.ad, { hp: 700, mr: 31 })), then = st.later(30), path = E.plan(data, st, open).path;
     assert(then.enemyHp > st.enemyHp + 1500 && then.enemyMr > st.enemyMr + 30 && then.me.lvl > st.me.lvl);
-    assert.deepStrictEqual([then.w, then.myState, then.teamState, then.costPower], [st.w, st.myState, st.teamState, st.costPower]);
+    assert.deepStrictEqual([then.w, then.myState, then.teamState], [st.w, st.myState, st.teamState]);
     assert.strictEqual(st.later(st.minute), null);
     assert(path[0].minute === st.minute && path.slice(1).every((p, n) => p.minute > path[n].minute), "the next item is for right now");
   },
