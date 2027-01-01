@@ -63,6 +63,13 @@ const tests = {
     assert.deepStrictEqual([fighter, assassin, mage].map((s) => s.frontline.length), [1, 0, 0]);
     assert(assassin.w < fighter.w, "with nobody in front, survival counts for more");
   },
+  "Cosmic Drive's speed is worth what the same speed is worth elsewhere"() {
+    const st = at(game(TEAMS.ad)), plain = { ...data, catalog: { ...data.catalog, [ID.cosmic]: { ...data.catalog[ID.cosmic], stats: {} } } };
+    const before = E.evaluate(plain, st, open), after = E.evaluate(plain, st, [...open, ID.cosmic]), speed = after.stats.speed - before.stats.speed;
+    assert(Math.abs(speed - 35 / 330) < 1e-9);
+    const worth = (s) => 1 + E.JUDGEMENT.speedValue * s;
+    assert(Math.abs(after.offence / before.offence - worth(after.stats.speed) / worth(before.stats.speed)) < 1e-9);
+  },
   "states follow the gold as the game goes on, unless pinned"() {
     const g = game(TEAMS.ad), zed = 5;
     g.times = [0, 60, 120, 180, 240];

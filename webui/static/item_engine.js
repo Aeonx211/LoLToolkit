@@ -46,7 +46,7 @@ const ItemEngine = (() => {
     costPower: 0.5, costPowerBehind: 0.8, // behind, cheap items count for more
     stasisUsed: 0.5,          // I don't always press Hourglass; high-rank players are assumed to
     stasis: 0.1, stasisVsBurst: 0.3, spellShield: 0.05, spellShieldVsMagic: 0.1,
-    slow: 0.06, cosmicSpeed: 0.05, cryptHeal: 0.025, swiftSpeed: 0.03, bootsHaste: 0.01,
+    slow: 0.06, cryptHeal: 0.025, swiftSpeed: 0.03, bootsHaste: 0.01,
     tenacityPerCc: 0.008,     // per point of enemy crowd control a minute
     // Healing matters late, or once a healer is fed: against heavy healing, Emerald+ Lillias bought an Oblivion Orb in 16 of
     // 48 games with a fed healer and 1 of 32 without. The Orb cuts as much as Morellonomicon, so only from woundsSlot on,
@@ -280,8 +280,9 @@ const ItemEngine = (() => {
     let armor = t.armor || 0, mr = t.mr || 0;
     if (has(ID.fon)) mr += 70 * 0.55;      // stacks up over the fight
     if (has(ID.jaksho)) { armor *= 1.16; mr *= 1.16; } // 30%, but only after 5 seconds
-    // Bonus movement speed as a share of her base: Prance, and about 45 from any finished boots.
-    const speed = LILLIA.prance * ap + (build.some((i) => (data.catalog[i] || {}).pick === "boots") ? 45 / 330 : 0);
+    // Bonus movement speed as a share of her base: Prance, about 45 from any finished boots, and Cosmic Drive's 20 in a fight
+    // plus 4% of about 375. Cosmic used to have a bonus of its own, three times what the same speed is worth elsewhere.
+    const speed = LILLIA.prance * ap + (build.some((i) => (data.catalog[i] || {}).pick === "boots") ? 45 / 330 : 0) + (has(ID.cosmic) ? 35 / 330 : 0);
     return { level, ap, speed, haste: t.haste || 0, flatPen: t.magic_pen_flat || 0, pctPen: t.magic_pen_pct || 0, has,
       hp: base.hp + base.hpperlevel * g + (t.hp || 0), bonusHp: t.hp || 0, omnivamp: t.omnivamp || 0,
       armor: base.armor + base.armorperlevel * g + armor, mr: base.spellblock + base.spellblockperlevel * g + mr };
@@ -312,7 +313,6 @@ const ItemEngine = (() => {
     magic *= 100 / (100 + mr);
     if (b.has(ID.abyssal)) magic *= 1.12;
     if (b.has(ID.rylai)) amp *= 1 + J.slow; // slowed enemies eat more edges and centres
-    if (b.has(ID.cosmic)) amp *= 1 + J.cosmicSpeed;
     return (magic + real) * amp;
   }
 
@@ -347,7 +347,6 @@ const ItemEngine = (() => {
     if (b.has(ID.banshee)) survive *= 1 + J.spellShield + J.spellShieldVsMagic * st.mix[1];
     if (b.has(ID.rylai)) survive *= 1 + J.slow * 0.5;
     if (b.has(ID.randuin)) survive *= 1 + J.slow * 0.25; // one 70% slow a fight, for two seconds
-    if (b.has(ID.cosmic)) survive *= 1 + J.cosmicSpeed * 0.5;
     survive *= 1 + J.speedValue * b.speed * 0.5;
     return { offence, survive, stats: b };
   }
