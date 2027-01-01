@@ -233,7 +233,7 @@ function ipConfidence(choice, sure) {
         : choice.rich ? `You have enough gold and parts here to finish a full item, and that usually comes first. High-rank Lillias in that spot finished boots first ${pct(sure.boots)} of the time.`
           : `You can't finish a full item yet. High-rank Lillias who shopped with this little finished boots first ${pct(sure.boots)} of the time. The fight math can't see map speed, so it marks items down until boots are done.`),
     h("p", { class: "ip-note" }, a === b ? `Both favor ${a.name}.` : `They disagree: ${a.name} against ${b.name}.`),
-    h("p", { class: "muted ip-note" }, `The top bar is how likely a high-rank Lillia is to finish each one next, from ${sure.buys} of their purchases at this point. Percentages in the list are from the top bar; the list's order is from the bottom one, with your usual opening first.`));
+    h("p", { class: "muted ip-note" }, `The top bar is how likely a high-rank Lillia is to finish each one next, from ${sure.buys} of their purchases at this point. Percentages in the list are from the top bar; the list's order is from the bottom one, with your usual opening first. Zhonya's stasis counts for half in the bottom bar, since you don't always press it.`));
 }
 
 function ipWoundsFrom(st) {

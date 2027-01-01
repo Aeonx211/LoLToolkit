@@ -112,6 +112,13 @@ const tests = {
     const [fedMage, calmMage] = rel(TEAMS.ap, "Ahri"), [fedShooter] = rel(TEAMS.ad, "Jinx");
     assert(fedMage > calmMage && fedMage > fedShooter);
   },
+  "stasis I might not press counts for half in my ranking, and not in the high-rank bar"() {
+    const g = game(TEAMS.ad, { items: open }), pick = (used) => { const c = E.nextChoice(data, { ...at(g), ...(used == null ? {} : { stasisUsed: used }) }, open);
+      E.addConfidence(c, {}); return c.ranked.find((r) => r.id === ID.zhonya); };
+    const [none, half, full] = [pick(0), pick(), pick(1)];
+    assert(none.def < half.def && half.def < full.def && half.fight < full.fight);
+    assert(Math.abs(half.conf - full.conf) < 1e-9);
+  },
   "Randuin's answers crit, Frozen Heart answers attack speed without it"() {
     const IE = 3031, COLLECTOR = 6676, LDR = 3036, GUINSOO = 3124, WITS = 3091;
     const rels = (...builds) => { const g = game(TEAMS.ad); for (const [champion, items] of builds) for (const f of g.players.find((p) => !p.ally && p.champion === champion).frames) f.items = items;

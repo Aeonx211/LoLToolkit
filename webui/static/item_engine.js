@@ -40,6 +40,7 @@ const ItemEngine = (() => {
     rookernUp: 0.8,           // how much of Kaenic Rookern's shield counts: poke can use it up early, but that is still damage not taken
     carryNeedsDamage: 0.08,   // and up to this much more when fully ahead
     costPower: 0.5, costPowerBehind: 0.8, // behind, cheap items count for more
+    stasisUsed: 0.5,          // I don't always press Hourglass; high-rank players are assumed to
     stasis: 0.1, stasisVsBurst: 0.3, spellShield: 0.05, spellShieldVsMagic: 0.1,
     slow: 0.06, cosmicSpeed: 0.05, cryptHeal: 0.025, swiftSpeed: 0.03, bootsHaste: 0.01,
     tenacityPerCc: 0.008,     // per point of enemy crowd control a minute
@@ -277,7 +278,7 @@ const ItemEngine = (() => {
     let pool = b.hp + heal * 0.7; // some healing always comes too late
     if (b.has(ID.kaenic)) pool += J.rookernUp * 0.15 * b.hp * Math.min(1, magic * 1.5);
     let survive = pool / taken;
-    if (b.has(ID.zhonya)) survive *= 1 + J.stasis + J.stasisVsBurst * st.burst;
+    if (b.has(ID.zhonya)) survive *= 1 + (st.stasisUsed ?? J.stasisUsed) * (J.stasis + J.stasisVsBurst * st.burst);
     if (b.has(ID.banshee)) survive *= 1 + J.spellShield + J.spellShieldVsMagic * st.mix[1];
     if (b.has(ID.rylai)) survive *= 1 + J.slow * 0.5;
     if (b.has(ID.randuin)) survive *= 1 + J.slow * 0.25; // one 70% slow a fight, for two seconds
@@ -417,7 +418,9 @@ const ItemEngine = (() => {
     const owned = ownedLegendaries(data, st), slot = owned.length + 1;
     if (slot > 5) return null;
     const have = ownedBoots(data, st), boots = have ? [] : rank(data, st, owned, "boots");
-    const ranked = rank(data, st, owned.concat(have || boots[0].id), "item");
+    const worn = owned.concat(have || boots[0].id), ranked = rank(data, st, worn, "item");
+    const pressed = new Map(rank(data, { ...st, stasisUsed: 1 }, worn, "item").map((r) => [r.id, r.rel]));
+    for (const r of ranked) r.highRel = pressed.get(r.id); // for the high-rank bar
     for (const r of boots) r.score *= Math.pow(3000 / 1100, st.costPower); // rank() prices boots against other boots
     const planned = slot <= (opening || []).length && opening.find((i) => !owned.includes(i) && data.catalog[i]);
     const fixed = planned ? ranked.find((r) => r.id === planned) : null;
@@ -434,7 +437,7 @@ const ItemEngine = (() => {
     const count = (cell) => sum(Object.values(cell || {}).map((c) => c[0]));
     const share = (rows, cell, fit, total) => {
       const n = (r) => ((cell || {})[r.id] || [0])[0], seen = sum(rows.map(n));
-      const weigh = (r) => Math.exp(fit * (r.rel - 1)) * (n(r) + J.pickSmooth / rows.length) / (seen + J.pickSmooth);
+      const weigh = (r) => Math.exp(fit * ((r.highRel ?? r.rel) - 1)) * (n(r) + J.pickSmooth / rows.length) / (seen + J.pickSmooth);
       const sumAll = sum(rows.map(weigh)) || 1;
       for (const r of rows) r.conf = (total * weigh(r)) / sumAll;
       return seen;
