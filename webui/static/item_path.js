@@ -116,6 +116,7 @@ function ipTimeline() {
   const slider = h("input", { type: "range", min: 1, max, step: 1, value: IP.minute, "aria-label": "Game minute",
     oninput: (e) => { ipStop(); IP.minute = Number(e.target.value); ipUpdate(); } });
   const play = h("button", { type: "button", class: "small", id: "ip-play", onclick: ipTogglePlay }, IP.timer ? "Pause" : "Play");
+  const step = (by, text, label) => h("button", { type: "button", class: "small", "aria-label": label, title: `${label} (${by < 0 ? "left" : "right"} arrow key)`, onclick: () => ipStep(by) }, text);
   const stack = {};
   const marks = ipBuys(g).map((b) => {
     const row = stack[b.minute] = (stack[b.minute] === undefined ? -1 : stack[b.minute]) + 1;
@@ -126,7 +127,7 @@ function ipTimeline() {
     return icon;
   });
   return h("div", { class: "card ip-time" },
-    h("div", { class: "row" }, play, h("b", { id: "ip-clock" }), h("span", { id: "ip-lead" })),
+    h("div", { class: "row" }, step(-1, "◀", "Back one minute"), play, step(1, "▶", "Forward one minute"), h("b", { id: "ip-clock" }), h("span", { id: "ip-lead" })),
     h("div", { class: "ip-track" },
       chart,
       h("div", { class: "ip-cursor", id: "ip-cursor" })),
@@ -151,6 +152,21 @@ function ipTogglePlay() {
   }, 900);
   $("#ip-play").textContent = "Pause";
 }
+
+// One minute back or forward, from the buttons or the arrow keys. Stops playback.
+function ipStep(by) {
+  ipStop();
+  ipTipHide();
+  IP.minute = Math.max(1, Math.min(IP.game.times.length - 1, IP.minute + by));
+  ipUpdate();
+}
+document.addEventListener("keydown", (e) => {
+  const by = { ArrowLeft: -1, ArrowRight: 1 }[e.key], out = $("#ip-out");
+  if (!by || e.ctrlKey || e.altKey || e.metaKey || e.shiftKey || !IP.game || !out || !out.offsetParent) return;
+  if (e.target.matches("select, textarea, input:not([type=range])") || $("dialog[open]")) return;
+  e.preventDefault(); // the slider would otherwise move a second minute
+  ipStep(by);
+});
 
 // "mine 20-11, +8 vs expected": how an item has done in this slot.
 function ipRecord(slot, id) {
