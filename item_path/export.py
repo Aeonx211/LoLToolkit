@@ -36,7 +36,7 @@ h1 {{ margin: 0 0 4px; font-size: 20px; }}
 <main>
   <h1>Lillia item path</h1>
   <p class="muted">Pick a game, drag through it, and change who's ahead. Exported {exported}.</p>
-  <form class="toolbar" onsubmit="return false"><label>Account <select id="ip-account"></select></label></form>
+  <form class="toolbar" onsubmit="return false"><label>Account <select id="ip-account" autocomplete="off"></select></label></form>
   <div id="ip-out"></div>
 </main>
 <script>
@@ -56,7 +56,11 @@ META = {{ champions: IP_EXPORT.champions }};
   const pick = $("#ip-account"), players = IP_EXPORT.players;
   pick.replaceChildren(...players.map((p, i) => h("option", {{ value: i }}, `${{p.riot_id}} (${{p.games.length}} games)`)));
   pick.addEventListener("change", () => ipShow(players[Number(pick.value)]));
-  ipShow(players[0]);
+  // Start on the latest game, whichever account it was on.
+  const start = (p) => (ipLatest(p) || {{ start: 0 }}).start;
+  const first = players.reduce((a, p, i) => (start(p) > start(players[a]) ? i : a), 0);
+  pick.value = first;
+  ipShow(players[first]);
 }})();
 </script>
 </body>

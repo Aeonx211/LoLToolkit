@@ -46,12 +46,14 @@ document.addEventListener("click", (e) => { const t = ipTipTarget(e); if (t && t
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") ipTipHide(); });
 document.addEventListener("scroll", ipTipHide, { capture: true, passive: true });
 
+// Opens on the latest game, not the one looked at last time.
 function ipShow(data) {
   IP.data = data;
   $("#ip-out").textContent = "";
-  const last = saved.get("itempath:match", "");
-  ipOpen(data.games.find((g) => g.match_id === last) || data.games[0]);
+  ipOpen(ipLatest(data));
 }
+
+const ipLatest = (data) => data.games.reduce((a, g) => (!a || g.start > a.start ? g : a), null);
 
 function ipOpen(game) {
   ipStop();
@@ -59,7 +61,6 @@ function ipOpen(game) {
   IP.game = game || null;
   IP.whatIf = { enemies: {} };
   if (game) {
-    saved.set("itempath:match", game.match_id);
     IP.minute = Math.min(20, game.times.length - 1);
   }
   ipRender();
@@ -450,7 +451,6 @@ async function ipLoad(form) {
     const params = { riot_id: form.riot_id.value.trim(), count: Number(form.count.value), match_id: form.match_id.value.trim() };
     const data = await runJob("item_path", params, { statusEl: status });
     saved.set("itempath:account", data.riot_id);
-    saved.set("itempath:match", "");
     setStatus(status, `${data.games.length} game${data.games.length === 1 ? "" : "s"} loaded.`);
     ipShow(data);
   } catch (e) {
