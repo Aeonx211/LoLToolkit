@@ -104,6 +104,14 @@ const tests = {
     for (const f of g.players[0].frames) f.items = [3076];
     assert.deepStrictEqual(E.woundsAllies(at(g)), [g.players[0].champion]);
   },
+  "a fed mage makes Kaenic Rookern worth it, a fed marksman doesn't"() {
+    const rel = (team, champion) => { const g = game(team), i = g.players.findIndex((p) => !p.ally && p.champion === champion);
+      for (const f of g.players[i].frames) f.dmg = TEAMS.ap.includes(champion) ? [0, 60000, 0] : [60000, 0, 0];
+      const pin = at(g, { enemies: { [i]: { state: 1 } } }); assert.strictEqual(pin.fedCarry.champion, champion);
+      return [pin, at(g, { enemies: { [i]: { state: 0 } } })].map((st) => E.rank(data, st, open, "item").find((r) => r.id === ID.kaenic).rel); };
+    const [fedMage, calmMage] = rel(TEAMS.ap, "Ahri"), [fedShooter] = rel(TEAMS.ad, "Jinx");
+    assert(fedMage > calmMage && fedMage > fedShooter);
+  },
   "after the first item boots come first, unless a full item is affordable"() {
     const lead = (items, saved) => { const st = at(game(TEAMS.ad, { items })); st.me.saved = saved; const c = E.nextChoice(data, st, []); E.addConfidence(c, {}); const all = c.ranked.concat(c.boots); return c.boots.includes(all.reduce((a, r) => (r.fight > a.fight ? r : a))); };
     assert.deepStrictEqual([lead([ID.liandry], 900), lead([ID.liandry], 3100), lead([], 900)], [true, false, false]);

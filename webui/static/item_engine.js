@@ -36,7 +36,7 @@ const ItemEngine = (() => {
     noFrontline: -0.07, twoFrontline: 0.06,
     aheadTogether: 0.14, aheadAlone: -0.04, behindWithLead: -0.14, behindTogether: -0.06,
     needsDamage: 0.03,        // an item with no damage costs Lillia this much: 3% of Emerald+ later items are like that
-    rookernUp: 0.5,           // fights where Kaenic Rookern's shield is ready; magic poke in the last 15 seconds takes it away
+    rookernUp: 0.8,           // how much of Kaenic Rookern's shield counts: poke can use it up early, but that is still damage not taken
     carryNeedsDamage: 0.08,   // and up to this much more when fully ahead
     costPower: 0.5, costPowerBehind: 0.8, // behind, cheap items count for more
     stasis: 0.1, stasisVsBurst: 0.3, spellShield: 0.05, spellShieldVsMagic: 0.1,
@@ -53,6 +53,7 @@ const ItemEngine = (() => {
     clear: 0.06, clearUntil: 20, // burn items speed up camps; fades out by this minute
     usualGold: 1.05, goldSpread: 0.18, // a normal Lillia's gold against the average carry's, and how far is fully ahead
     mineEdge: 0.25, teamEdge: 0.1, fullLead: 5000, // where "ahead" starts: 9.5% more gold than the average carry; a 500 team lead
+    carryFocus: 0.3,          // how far the damage I expect to take moves from the team average to the fed carry
     usualMinutes: 10, carryShare: 0.35, carryLean: -0.06, // a fed enemy with this share of the threat is a carry to survive
     // After the first item, boots come before the next one unless she has a full item's worth of gold and parts: Emerald+
     // Lillias with less finished boots first 182 times in 193. The fight can't see that, so it discounts items by bootsWait.
@@ -252,7 +253,8 @@ const ItemEngine = (() => {
     heal += dealt * J.targetsHit * (vamp + CONQUEROR.heal * after(CONQUEROR.full, T));
     if (b.has(ID.despair)) heal += 2 * 2.5 * 0.03 * b.bonusHp * J.targetsHit * 0.65;
     if (b.has(ID.visage)) heal *= 1.25;
-    let [physical, magic, real] = st.mix;
+    // Whoever is fed does most of the killing, so their damage type counts for more than their share of the team's.
+    let [physical, magic, real] = st.fedCarry ? st.mix.map((v, n) => v + J.carryFocus * (st.fedCarry.mix[n] - v)) : st.mix;
     if (b.has(ID.steel)) physical *= 1 - 0.1 * st.autos;
     if (b.has(ID.frozen)) physical *= 1 - 0.2 * st.autos;
     if (b.has(ID.randuin)) physical *= 1 - 0.3 * st.marksmen * 0.4; // crit share of marksmen damage
@@ -327,7 +329,7 @@ const ItemEngine = (() => {
     if (id === ID.rift) out.push("damage, health and healing in one slot");
     if (id === ID.rylai) out.push("the slow makes Q edges and W centres land");
     if (id === ID.cosmic) out.push("haste and speed for more Q passes");
-    if (id === ID.kaenic && st.mix[1] >= 0.35) out.push("magic shield on top of the resist");
+    if (id === ID.kaenic && st.mix[1] >= 0.35) out.push(`the most magic resist, plus a shield for ${Math.round(0.15 * buildStats(data, st, build.concat(id)).hp)} magic damage`);
     if (id === ID.frozen && st.autos >= 0.2) out.push("slows their attackers' attack speed");
     if (id === ID.randuin && st.marksmen >= 0.2) out.push("blunts critical strikes");
     if (id === ID.steel && st.autos >= 0.2) out.push("cuts basic-attack damage");
