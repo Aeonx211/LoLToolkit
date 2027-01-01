@@ -201,7 +201,7 @@ function ipPath(st, plan) {
       ? (bestBoots.id === plan.boots ? "Boots, owned. Right pair for this game." : `Boots, owned. The engine prefers ${bestBoots.name}: ${bestBoots.reasons[0]}.`)
       : `${when}. ${ipSentence(bootRow.reasons)}`), h("div", null, ipRecord("boots", bootId))));
   plan.path.forEach((p, n) => slots.push(h("li", null, ipItem(p.pick.id), h("div", null,
-    ipLabel(p.pick.id), h("span", { class: "muted" }, ` ${p.pick.cost}g`),
+    ipLabel(p.pick.id), h("span", { class: "muted" }, ` ${p.pick.cost}g${p.minute > st.minute ? `, around ${p.minute}:00` : ""}`),
     h("div", { class: "ip-why" }, `${p.fixed ? "Your opening. " : ""}${ipSentence(p.pick.reasons)}`),
     n === 0 && !p.fixed && p.options.length > 0 && h("div", { class: "muted" }, "Close call with ", p.options.map((o) => o.name).join(", "), ".")))));
   const todo = plan.boots ? slots : bootsLater ? [slots[0], boots, ...slots.slice(1)] : [boots, ...slots];
@@ -209,7 +209,7 @@ function ipPath(st, plan) {
   return h("div", { class: "card" }, h("h3", null, `Build path from ${st.minute}:00`),
     h("ol", { class: "ip-path" }, todo),
     (owned.length > 0 || plan.boots) && h("h4", null, "Already built"), h("ol", { class: "ip-path" }, owned, plan.boots && boots),
-    h("p", { class: "muted ip-note" }, "Later slots assume their items and stats stay as they are now, so expect them to move."));
+    h("p", { class: "muted ip-note" }, "The next item is for the fight right now. Each one after it is for the minute it's usually done by, with everyone's health, resists and levels grown as in a normal game. Who is ahead and what they have built stay as they are now, so expect the later ones to move."));
 }
 
 const ipSentence = (reasons) => { const t = reasons.join("; "); return `${t[0].toUpperCase()}${t.slice(1)}.`; };

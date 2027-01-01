@@ -65,6 +65,13 @@ const tests = {
     // Pinning what is already true changes nothing.
     assert.strictEqual(E.situation(data, g, 4, { me: 1, team: 1, enemies: { [zed]: { state: 1 } } }).w, E.situation(data, g, 4, {}).w);
   },
+  "later items in a path are for a grown-up game, and who is ahead stays the same"() {
+    const st = at(game(TEAMS.ad, { hp: 700, mr: 31 })), then = st.later(30), path = E.plan(data, st, open).path;
+    assert(then.enemyHp > st.enemyHp + 1500 && then.enemyMr > st.enemyMr + 30 && then.me.lvl > st.me.lvl);
+    assert.deepStrictEqual([then.w, then.myState, then.teamState, then.costPower], [st.w, st.myState, st.teamState, st.costPower]);
+    assert.strictEqual(st.later(st.minute), null);
+    assert(path[0].minute === st.minute && path.slice(1).every((p, n) => p.minute > path[n].minute), "the next item is for right now");
+  },
   "the next choice follows the items really owned"() {
     const choice = (items) => E.nextChoice(data, at(game(TEAMS.ad, { items })), open);
     assert.deepStrictEqual([choice([]).slot, choice([]).fixed, choice([]).ranked[0].id], [1, true, ID.liandry]);

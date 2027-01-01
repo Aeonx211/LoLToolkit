@@ -73,6 +73,42 @@ const ItemEngine = (() => {
     closeCall: 0.9,           // alternatives within 90% of the best count as a close call
   };
 
+  // How a usual game grows, every six minutes from 0:00: [health, armor, magic resist, level, takedowns]. Averages of 1,068
+  // high-rank Lillia games, adding up minute-by-minute gains so that longer games don't skew it.
+  const GROWTH = {
+    me: [
+      [605, 24, 32, 1, 0],
+      [1053, 37.7, 36.3, 5.1, 1.3],
+      [1663, 53.8, 42.8, 8.6, 4.1],
+      [2233.7, 75.7, 51.1, 11.6, 7.5],
+      [2728.2, 110.6, 59, 14.3, 11.6],
+      [3139.6, 141.1, 67.6, 16.4, 16],
+      [3443.2, 158.8, 75.2, 17.6, 20.6],
+      [3539.4, 165.9, 78.6, 17.8, 24.5],
+    ],
+    ally: [
+      [618.1, 29.2, 31.3, 1, 0],
+      [1117.9, 45.9, 37.6, 5.2, 1.3],
+      [1538.6, 63, 44.6, 8.3, 3.5],
+      [1982.9, 83.1, 53.1, 11, 6.5],
+      [2369.4, 104.3, 61.2, 13.3, 10.4],
+      [2709, 126.7, 69.2, 15.3, 14.7],
+      [3023.7, 147.7, 76.4, 17.1, 19.3],
+      [3205, 162.9, 80.1, 18, 23.6],
+    ],
+    enemy: [
+      [619, 29.5, 31.4, 1, 0],
+      [1112.4, 46.2, 37.7, 5.2, 1.3],
+      [1553.3, 62.8, 45, 8.3, 3.6],
+      [2008, 82.5, 55.3, 11, 6.5],
+      [2417.6, 103.9, 65.6, 13.4, 10.2],
+      [2777.5, 125.6, 75.9, 15.5, 14.5],
+      [3081.5, 144.8, 84, 17.1, 18.7],
+      [3249.6, 155, 90.4, 17.7, 22.1],
+    ],
+  };
+  const ITEM_MINUTES = [11, 19, 25, 30, 35]; // when those Lillias finished each item (median)
+
   const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
   const sum = (xs) => xs.reduce((a, b) => a + b, 0);
   const growth = (level) => (level - 1) * (0.7025 + 0.0175 * (level - 1));
@@ -91,6 +127,20 @@ const ItemEngine = (() => {
     for (const k of ["w", "e"]) if (left > 0) { out[k] = 1; left -= 1; }
     for (const k of ["q", "w", "e"]) { const add = Math.min(left, 5 - out[k]); out[k] += add; left -= add; }
     return out;
+  }
+
+  // The same game at a later minute if everyone grows as usual from here: what the later items of a path will face.
+  function grown(game, from, to) {
+    const usual = (rows, m, k) => { const i = Math.min(rows.length - 2, Math.floor(m / 6)); return rows[i][k] + (rows[i + 1][k] - rows[i][k]) * Math.min(1, m / 6 - i); };
+    const gold = (500 + 430 * to) / (500 + 430 * from), times = [];
+    times.length = to + 1;
+    return { ...game, times, players: game.players.map((p) => {
+      const f = p.frames[from], rows = GROWTH[p.me ? "me" : p.ally ? "ally" : "enemy"], more = (k) => usual(rows, to, k) - usual(rows, from, k);
+      const frames = [];
+      frames[to] = { ...f, hp: f.hp + more(0), armor: f.armor + more(1), mr: f.mr + more(2), lvl: Math.min(18, Math.round(f.lvl + more(3))),
+        gold: f.gold * gold, kda: [f.kda[0] + more(4), f.kda[1], f.kda[2]] };
+      return { ...p, frames };
+    }) };
   }
 
   // ---------- reading the moment ----------
@@ -205,7 +255,10 @@ const ItemEngine = (() => {
     } else if (myState < 0) shift(J.behindTogether * -mine, "You're behind: cheap items that work now beat expensive scaling.");
     if (mine < 0) costPower += J.costPowerBehind * -mine;
 
-    return { minute: at, me, allies, allyMix, allyMagic, enemies, mix, magicShare, lead, mine, team, myState, teamState, ratio, carryGold, fedCarry, frontline, healing, wounds, crits,
+    // Later in this game, for planning ahead. Who is ahead stays as it is now: nobody knows how that will change.
+    const later = (to) => (to <= at ? null : { ...situation(data, grown(game, at, to), to, whatIf), w: clamp(w, 0.3, 0.72), utility, costPower, mine, team, myState, teamState });
+
+    return { later, minute: at, me, allies, allyMix, allyMagic, enemies, mix, magicShare, lead, mine, team, myState, teamState, ratio, carryGold, fedCarry, frontline, healing, wounds, crits,
       burst: tagShare("Assassin"), autos,
       cc: sum(enemies.map((e) => e.prof.cc)), enemyHp: sum(enemies.map((e) => e.hp)) / 5, enemyMr: sum(enemies.map((e) => e.mr)) / 5,
       w: clamp(w, 0.3, 0.72), utility, costPower, why };
@@ -401,6 +454,7 @@ const ItemEngine = (() => {
   };
 
   // Full plan: what's owned, boots, and the best item for each slot still open (each pick assumes the ones before it).
+  // The next item is for the fight right now; the ones after it are for the minute they're usually done by.
   // opening: item ids to take first if they aren't owned yet (the player's fixed start).
   function plan(data, st, opening) {
     const owned = ownedLegendaries(data, st), boots = ownedBoots(data, st);
@@ -409,13 +463,15 @@ const ItemEngine = (() => {
     const withBoots = boots ? build : build.concat(bootsRanked[0].id);
     build = withBoots.slice();
     const path = [], fixed = (opening || []).filter((i) => !owned.includes(i) && data.catalog[i]);
+    let due = Math.max(st.minute, ITEM_MINUTES[owned.length]);
     for (let slot = owned.length + 1; slot <= 5; slot++) {
-      const ranked = rank(data, st, build, "item");
+      if (slot > owned.length + 1) due += ITEM_MINUTES[slot - 1] - ITEM_MINUTES[slot - 2];
+      const then = (slot > owned.length + 1 && st.later(due)) || st, ranked = rank(data, then, build, "item");
       if (!ranked.length) break;
       const forced = slot <= (opening || []).length && fixed.length ? ranked.find((r) => r.id === fixed[0]) : null;
       const pick = forced || ranked[0];
       if (forced) fixed.shift();
-      path.push({ slot, pick, fixed: !!forced, ranked, options: ranked.filter((r) => r.id !== pick.id && r.rel >= JUDGEMENT.closeCall).slice(0, 3) });
+      path.push({ slot, minute: then.minute, pick, fixed: !!forced, ranked, options: ranked.filter((r) => r.id !== pick.id && r.rel >= JUDGEMENT.closeCall).slice(0, 3) });
       build.push(pick.id);
     }
     return { owned, boots, bootsRanked, path };
