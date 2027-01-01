@@ -1,6 +1,6 @@
-"""Write the Item Path tab as one self-contained HTML file with recent games built in, for a phone or sharing:
+"""Write the Item Path tab as one self-contained HTML file with every ranked game built in, for a phone or sharing:
 
-    python -m item_path.export ["Name#TAG" ...] [--games 12] [-o item_path.html]
+    python -m item_path.export ["Name#TAG" ...] [--games N] [-o item_path.html]
 
 Defaults to both configured accounts. Fetches new games first, so it needs RIOT_API_KEY. Item and champion pictures load
 from Riot's Data Dragon; offline they fall back to short names."""
@@ -15,7 +15,7 @@ from champion_stats.export import HELPERS_END, STATIC, _script
 from data_layer import DataDragon, DataLayer, load_settings
 
 from . import evidence
-from .service import ACCOUNTS, load_games
+from .service import ACCOUNTS, ALL_GAMES, load_games
 
 CHART_START, CHART_END = "// ---------- charts", "\n}\n"
 
@@ -89,7 +89,8 @@ def build_html(players, champions, exported_at=None):
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="item_path.export", description=__doc__.split("\n\n")[0])
     parser.add_argument("riot_ids", nargs="*", default=list(ACCOUNTS))
-    parser.add_argument("--games", type=int, default=12, help="latest ranked Lillia games per account (default 12)")
+    parser.add_argument("--games", type=int, default=ALL_GAMES,
+                        help="only the latest N ranked Lillia games per account (default: all)")
     parser.add_argument("-o", "--output", default="item_path.html")
     args = parser.parse_args(argv)
     layer, dd = DataLayer.from_env(), DataDragon(load_settings().cache_dir)

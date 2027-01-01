@@ -11,6 +11,7 @@ from .states import match_states
 ACCOUNTS = ("NotTilted#Salt", "Aeoen#NA1")
 CHAMPION = "Lillia"
 RANKED = (420, 440)
+ALL_GAMES = 5000  # more than Riot keeps per player, so the backfill runs to the end of their history
 
 
 def static_payload(dd: DataDragon, games):
@@ -33,8 +34,8 @@ def static_payload(dd: DataDragon, games):
                         "items": [int(i) for i in item_heal_kinds(dd)]}}
 
 
-def load_games(layer: DataLayer, dd: DataDragon, riot_id, count=10, match_id=None, progress=None, priority=BULK):
-    """The player's latest ranked Lillia games (or one given match) as minute-by-minute states, newest first."""
+def load_games(layer: DataLayer, dd: DataDragon, riot_id, count=ALL_GAMES, match_id=None, progress=None, priority=BULK):
+    """The player's ranked Lillia games (or one given match) as minute-by-minute states, newest first."""
     puuid = layer.resolve_riot_id(riot_id)
     if match_id:
         if layer.match_with_timeline(match_id, priority) is None:

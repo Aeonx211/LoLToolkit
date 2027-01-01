@@ -207,6 +207,21 @@ async function withButton(button, fn) {
   try { await fn(); } finally { button.disabled = false; }
 }
 
+// ---------- theme (also in the offline exports) ----------
+(() => {
+  const root = document.documentElement;
+  const button = h("button", { type: "button", class: "small theme-button", onclick: () => show(root.dataset.theme === "light" ? "dark" : "light") });
+  function show(theme) {
+    root.dataset.theme = theme;
+    button.textContent = theme === "light" ? "Dark mode" : "Light mode";
+    saved.set("theme", theme);
+  }
+  show(saved.get("theme", "dark"));
+  const header = $("header");
+  if (header) header.append(button);
+  else $("main").prepend(button);
+})();
+
 // ---------- tabs -------------------------------------------------------------------------------------------
 function showTab(name) {
   $$("#tabs button").forEach((b) => b.classList.toggle("active", b.dataset.tab === name));

@@ -14,6 +14,7 @@ const ipChamp = (c, cls) => ipImg("champion", c === "FiddleSticks" ? "Fiddlestic
 
 function ipShow(data) {
   IP.data = data;
+  $("#ip-out").textContent = "";
   const last = saved.get("itempath:match", "");
   ipOpen(data.games.find((g) => g.match_id === last) || data.games[0]);
 }
@@ -227,7 +228,11 @@ function ipRender() {
   const out = $("#ip-out");
   if (!IP.data) return;
   if (!IP.game) return fill(out, h("p", null, "No ranked Lillia games found for this account."));
+  const scrolled = $(".ip-matches", out) ? $(".ip-matches", out).scrollTop : null;
   fill(out, ipMatches(), ipTimeline(), h("div", { class: "ip-controls", id: "ip-controls" }), h("div", { id: "ip-body" }), ipLessons());
+  // Keep the game list where it was; on first load, bring the open game into view.
+  const list = $(".ip-matches", out), on = $(".ip-match.on", list);
+  list.scrollTop = scrolled !== null ? scrolled : on.offsetTop - list.offsetTop - 60;
   ipUpdate();
 }
 
