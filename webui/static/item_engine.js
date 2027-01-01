@@ -50,9 +50,10 @@ const ItemEngine = (() => {
     // 48 games with a fed healer and 1 of 32 without. The Orb cuts as much as Morellonomicon, so only from woundsSlot on,
     // when item slots run short, does the full item get credit for it.
     wounds: 0.08, woundsFrom: 20, woundsFull: 35, woundsSlot: 5, orbFrom: 0.5,
-    // Share of teammates' magic damage that lands on enemies I have already weakened. Tuned on 1,211 Emerald+ purchases:
-    // Bloodletter's is 3% of their later items when teammates deal little magic damage and 18% when they deal mostly magic.
-    teamCredit: 0.3,
+    // Share of teammates' magic damage that lands on enemies I have already weakened. High-rank Lillias buy Bloodletter's for
+    // the enemy's magic resist, hardly for teammates' damage. 0.3 put it first in 25% of games under 60 magic resist, where
+    // they buy it about 9% of the time; 0.2 guesses the next item better. Less than that made Cosmic Drive fill later slots.
+    teamCredit: 0.2,
     frozenTeam: 0.015,        // Frozen Heart for the whole team, against a team that only basic attacks
     clear: 0.06, clearUntil: 20, // burn items speed up camps; fades out by this minute
     usualGold: 1.05, goldSpread: 0.18, // a normal Lillia's gold against the average carry's, and how far is fully ahead
@@ -394,7 +395,7 @@ const ItemEngine = (() => {
     if (s.armor && st.mix[0] >= 0.45) out.push(`${pct(st.mix[0])} of their damage is physical`);
     if (s.mr && st.mix[1] >= 0.4) out.push(`${pct(st.mix[1])} of their damage is magic`);
     if ((id === ID.void || id === ID.crypt || id === ID.blood || id === ID.abyssal) && st.enemyMr >= 50) out.push(`they average ${Math.round(st.enemyMr)} magic resist`);
-    if (teamGain(st, id) > 0 && st.allyMagic >= 0.5) {
+    if (teamGain(st, id) > 0 && st.enemyMr >= 50 && st.allyMagic >= 0.5) {
       const mages = st.allies.filter((p) => p.mix[1] >= 0.5).sort((a, b) => b.rate * b.mix[1] - a.rate * a.mix[1]).slice(0, 2).map((p) => p.champion);
       out.push(`your team's magic damage hits harder too${mages.length ? ` (${mages.join(" and ")})` : ""}`);
     }

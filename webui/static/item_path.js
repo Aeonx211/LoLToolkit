@@ -327,7 +327,7 @@ function ipTeam(st) {
   return h("div", { class: "card" }, h("h3", null, "Your team"),
     h("div", { class: "ip-mixhead" }, ipMixBar(st.allyMix), h("div", { class: "muted" },
       `Without you: ${pct(st.allyMix[0])} physical, ${pct(magic)} magic, ${pct(st.allyMix[2])} true.`)),
-    h("p", { class: "muted ip-note" }, magic >= 0.5 ? "Your teammates deal mostly magic damage, so Bloodletter's Curse helps them a lot."
+    h("p", { class: "muted ip-note" }, magic >= 0.5 ? "Your teammates deal mostly magic damage, so Bloodletter's Curse helps them too, once the enemies have magic resist."
       : magic >= 0.35 ? "A fair share of their damage is magic, so Bloodletter's Curse helps them too." : "They deal little magic damage, so Bloodletter's Curse is mostly for you."),
     h("ul", { class: "ip-enemies" }, st.allies.map((p) => h("li", null, ipChamp(p.champion),
       h("div", { class: "ip-ebody" },

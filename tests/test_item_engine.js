@@ -95,6 +95,10 @@ const tests = {
       assert(rel(12, ID.liandry, []) >= rel(4, ID.liandry, []));
     } finally { J.fightSeconds = was; }
   },
+  "Bloodletter's doesn't claim to help the team when they have little magic resist"() {
+    const why = (mr) => E.rank(data, at(game(TEAMS.ad, { mr })), open, "item").find((r) => r.id === ID.blood).reasons.join();
+    assert(!why(40).includes("magic"));
+  },
   "Bloodletter's is worth more with teammates who deal magic damage"() {
     const blood = (champions, item) => { const g = game(TEAMS.ad, { mr: 80 }); g.players.filter((p) => p.ally && !p.me).forEach((p, n) => { p.champion = champions[n]; if (item) for (const f of p.frames) f.items = [item]; });
       const st = at(g); return { st, r: E.rank(data, st, open, "item").find((r) => r.id === ID.blood) }; };
