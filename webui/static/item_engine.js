@@ -25,6 +25,7 @@ const ItemEngine = (() => {
   const UPGRADED_BOOTS = { 3168: 3008, 3170: 3009, 3175: 3020, 3174: 3047, 3173: 3111, 3171: 3158 };
   const DOUBLE_CRIT = ["Yasuo", "Yone"], FIXED_SPEED = ["Jhin"], INFINITY_EDGE = 3031; // Jhin's attack speed never changes
   // Only one Blight item can be owned.
+  const BACKLINE = ["Assassin", "Mage", "Marksman"]; // never count as frontline, however tough
   const EXCLUSIVE = [[ID.void, ID.crypt, ID.blood]];
 
   const JUDGEMENT = {
@@ -34,7 +35,8 @@ const ItemEngine = (() => {
     targetsHit: 1.8,          // enemies an average ability reaches, for healing
     edgeHit: 0.75, centreHit: 0.6, ultShare: 0.5, // how often Q's edge / W's centre land, and fights where R is up
     weight: 0.5,              // damage vs staying alive
-    noFrontline: -0.07, twoFrontline: 0.06,
+    // On 2,068 later high-rank purchases this helped, but leaning into damage behind two frontliners (+0.06) guessed worse.
+    noFrontline: -0.07,
     aheadTogether: 0.14, aheadAlone: -0.04, behindWithLead: -0.14, behindTogether: -0.06,
     needsDamage: 0.03,        // an item with no damage costs Lillia this much: 3% of Emerald+ later items are like that;
                               // in full below 8% more damage, fading out by 15%
@@ -235,13 +237,13 @@ const ItemEngine = (() => {
     if (wi.team != null && wi.team !== teamState) { teamState = wi.team; team = 0.8 * wi.team; }
     const ehp = (p) => p.hp * (1 + (p.armor + p.mr) / 200);
     const mid = all.map(ehp).sort((a, b) => a - b)[4] || 1;
-    const frontline = allies.filter((p) => p.prof.tags[0] === "Tank" || ehp(p) > 1.25 * mid);
+    // Tanks, and tough fighters or supports. A tough assassin soaks damage too, but by diving, not by standing in front.
+    const frontline = allies.filter((p) => p.prof.tags[0] === "Tank" || (ehp(p) > 1.25 * mid && !BACKLINE.includes(p.prof.tags[0])));
 
     const J = JUDGEMENT, why = [];
     let w = J.weight, utility = 1, costPower = J.costPower;
     const shift = (d, text) => { w += d; why.push({ d, text }); };
     if (!frontline.length) shift(J.noFrontline, "No ally can stand in front, so you have to survive longer.");
-    if (frontline.length >= 2 && teamState >= 0) shift(J.twoFrontline, `${frontline.length} allies can front for you, so lean into damage.`);
     const carry = enemies.slice().sort((a, b) => b.share - a.share)[0];
     const fedCarry = carry && carry.state > 0 && carry.share >= J.carryShare ? carry : null;
     // Averages over the team, leaning toward the fed carry like the damage I expect to take.

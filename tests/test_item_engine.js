@@ -53,6 +53,16 @@ const tests = {
     const g = game(TEAMS.ap), edge = (whatIf) => { const s = scores(at(g, whatIf)); return s[ID.shadow] / s[ID.kaenic]; };
     assert(edge({ me: 1, team: 1 }) > edge({}) && edge({ me: -1, team: 1 }) < edge({}));
   },
+  "a tough assassin or mage is no frontline, a tough fighter is"() {
+    const g = game(TEAMS.ad), ally = (champion, tag) => { // everyone else is squishy, and the other frontliners are gone
+      const d = { ...data, profiles: { ...data.profiles, Leona: { ...data.profiles.Ahri }, Garen: { ...data.profiles.Ahri }, [champion]: { ...data.profiles.Ahri, tags: [tag] } } };
+      const players = g.players.map((p) => (p.ally && p.champion === champion ? { ...p, frames: p.frames.map((f) => ({ ...f, hp: 5000 })) } : p));
+      return E.situation(d, { ...g, players }, 1);
+    };
+    const fighter = ally("Garen", "Fighter"), assassin = ally("Garen", "Assassin"), mage = ally("Garen", "Mage");
+    assert.deepStrictEqual([fighter, assassin, mage].map((s) => s.frontline.length), [1, 0, 0]);
+    assert(assassin.w < fighter.w, "with nobody in front, survival counts for more");
+  },
   "states follow the gold as the game goes on, unless pinned"() {
     const g = game(TEAMS.ad), zed = 5;
     g.times = [0, 60, 120, 180, 240];
