@@ -38,6 +38,7 @@ const ItemEngine = (() => {
     aheadTogether: 0.14, aheadAlone: -0.04, behindWithLead: -0.14, behindTogether: -0.06,
     needsDamage: 0.03,        // an item with no damage costs Lillia this much: 3% of Emerald+ later items are like that
     rookernUp: 0.8,           // how much of Kaenic Rookern's shield counts: poke can use it up early, but that is still damage not taken
+    needsBody: 0.02,          // and one with no health, armor or magic resist costs her this much: she fights up close
     carryNeedsDamage: 0.08,   // and up to this much more when fully ahead
     costPower: 0.5, costPowerBehind: 0.8, // behind, cheap items count for more
     stasisUsed: 0.5,          // I don't always press Hourglass; high-rank players are assumed to
@@ -371,7 +372,8 @@ const ItemEngine = (() => {
       if (item.pick !== kind || blocked(build, id)) continue;
       const after = evaluate(data, st, build.concat(id));
       const off = Math.log(after.offence / before.offence), def = Math.log(after.survive / before.survive);
-      const util = utilityOf(data, st, build, id) - (off < 0.08 && kind === "item" ? JUDGEMENT.needsDamage + JUDGEMENT.carryNeedsDamage * Math.max(0, st.mine) : 0);
+      const util = utilityOf(data, st, build, id) - (off < 0.08 && kind === "item" ? JUDGEMENT.needsDamage + JUDGEMENT.carryNeedsDamage * Math.max(0, st.mine) : 0)
+        - (kind === "item" && build.length && !["hp", "armor", "mr"].some((k) => (item.stats || {})[k]) ? JUDGEMENT.needsBody : 0);
       const value = st.w * off + (1 - st.w) * def + util;
       const ref = kind === "boots" ? 1100 : 3000;
       out.push({ id, name: item.name, cost: item.cost, off, def, util, value, score: value / Math.pow(item.cost / ref, st.costPower) });

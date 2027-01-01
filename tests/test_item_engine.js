@@ -112,6 +112,14 @@ const tests = {
     const [fedMage, calmMage] = rel(TEAMS.ap, "Ahri"), [fedShooter] = rel(TEAMS.ad, "Jinx");
     assert(fedMage > calmMage && fedMage > fedShooter);
   },
+  "after the first item, damage with no health or resists costs her something"() {
+    const util = (build, id) => E.rank(data, at(game(TEAMS.ad)), build, "item").find((r) => r.id === id).util, was = E.JUDGEMENT.needsBody;
+    const read = () => [util(open, ID.blackfire), util(open, ID.shadow), util(open, ID.cosmic), util([], ID.blackfire)];
+    const now = read(); let before;
+    try { E.JUDGEMENT.needsBody = 0; before = read(); } finally { E.JUDGEMENT.needsBody = was; }
+    assert(now[0] < before[0] && now[1] < before[1], "Torch and Shadowflame");
+    assert.deepStrictEqual(now.slice(2), before.slice(2), "not Cosmic Drive, which has health, and not a first item");
+  },
   "stasis I might not press counts for half in my ranking, and not in the high-rank bar"() {
     const g = game(TEAMS.ad, { items: open }), pick = (used) => { const c = E.nextChoice(data, { ...at(g), ...(used == null ? {} : { stasisUsed: used }) }, open);
       E.addConfidence(c, {}); return c.ranked.find((r) => r.id === ID.zhonya); };
