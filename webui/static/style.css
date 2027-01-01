@@ -273,11 +273,10 @@ main:has(> #tab-itempath.active) { max-width: 1440px; }
 .ip-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); grid-gap: 12px; align-items: start; }
 .ip-cols > div { min-width: 0; }
 .ip-path, .ip-rank, .ip-enemies { list-style: none; margin: 0 0 8px; padding: 0; }
-.ip-path li, .ip-rank li, .ip-enemies li, .ip-buy { display: flex; align-items: flex-start; padding: 8px 0; border-top: 1px solid var(--border); }
-.ip-path li > div, .ip-rank li > div, .ip-enemies li > div, .ip-buy > div { margin-left: 10px; min-width: 0; flex: 1; }
+.ip-path li, .ip-rank li, .ip-enemies li { display: flex; align-items: flex-start; padding: 8px 0; border-top: 1px solid var(--border); }
+.ip-path li > div, .ip-rank li > div, .ip-enemies li > div { margin-left: 10px; min-width: 0; flex: 1; }
 .ip-path li.owned { opacity: .65; }
 .ip-path li.next { background: rgba(var(--accent-rgb), .1); margin: 0 -8px; padding: 10px 8px; border-radius: 8px; }
-.ip-buy { border: 1px solid var(--accent); border-radius: 8px; padding: 8px; margin-bottom: 8px; }
 .ip-why { font-size: 13px; }
 .ip-bar { display: flex; height: 8px; margin: 5px 0; border-radius: 4px; overflow: hidden; background: var(--surface-2); }
 .ip-bar i { display: block; height: 100%; }

@@ -189,6 +189,7 @@ function ipBar(r, best) {
 
 function ipPath(st, plan) {
   const slots = [];
+  // What to buy next is on top and highlighted; what's already owned goes underneath.
   const owned = plan.owned.map((id, n) => h("li", { class: "owned" }, ipItem(id), h("div", null, ipLabel(id), h("div", { class: "muted" }, `Item ${n + 1}, owned`))));
   const bootId = plan.boots || plan.bootsRanked[0].id, bootRow = plan.bootsRanked.find((r) => r.id === bootId);
   const bestBoots = plan.bootsRanked[0];
@@ -199,15 +200,15 @@ function ipPath(st, plan) {
     h("div", { class: "muted" }, plan.boots
       ? (bestBoots.id === plan.boots ? "Boots, owned. Right pair for this game." : `Boots, owned. The engine prefers ${bestBoots.name}: ${bestBoots.reasons[0]}.`)
       : `${when}. ${ipSentence(bootRow.reasons)}`), h("div", null, ipRecord("boots", bootId))));
-  plan.path.forEach((p, n) => slots.push(h("li", { class: n === 0 ? "next" : "" }, ipItem(p.pick.id), h("div", null,
+  plan.path.forEach((p, n) => slots.push(h("li", null, ipItem(p.pick.id), h("div", null,
     ipLabel(p.pick.id), h("span", { class: "muted" }, ` ${p.pick.cost}g`),
     h("div", { class: "ip-why" }, `${p.fixed ? "Your opening. " : ""}${ipSentence(p.pick.reasons)}`),
     n === 0 && !p.fixed && p.options.length > 0 && h("div", { class: "muted" }, "Close call with ", p.options.map((o) => o.name).join(", "), ".")))));
-  return h("div", { class: "card" }, h("h3", null, `Build from ${st.minute}:00`),
-    plan.next && h("div", { class: "ip-buy" }, ipItem(plan.next.id), h("div", null,
-      ipLabel(plan.next.id, `${plan.next.finishes ? "Finish" : "Buy"} ${plan.next.name}`),
-      h("div", { class: "muted" }, `You have ${st.me.cash} gold.`))),
-    h("ol", { class: "ip-path" }, owned, bootsLater ? [slots[0], boots, slots.slice(1)] : [boots, slots]),
+  const todo = plan.boots ? slots : bootsLater ? [slots[0], boots, ...slots.slice(1)] : [boots, ...slots];
+  if (todo.length) todo[0].className = "next";
+  return h("div", { class: "card" }, h("h3", null, `Next item at ${st.minute}:00`),
+    h("ol", { class: "ip-path" }, todo),
+    (owned.length > 0 || plan.boots) && h("h4", null, "Already built"), h("ol", { class: "ip-path" }, owned, plan.boots && boots),
     h("p", { class: "muted ip-note" }, "Later slots assume their items and stats stay as they are now, so expect them to move."));
 }
 

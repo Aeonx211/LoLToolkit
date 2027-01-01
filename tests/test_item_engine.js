@@ -92,14 +92,6 @@ const tests = {
     assert.strictEqual(new Set(all).size, 5);
     assert(all.filter((i) => [ID.void, ID.crypt, ID.blood].includes(i)).length <= 1);
   },
-  "next purchase fits the gold in hand and uses components owned"() {
-    const full = data.catalog[ID.liandry].cost, piece = data.catalog[ID.liandry].from[0].id;
-    assert.strictEqual(E.remainingCost(data, ID.liandry, []), full);
-    assert.strictEqual(E.remainingCost(data, ID.liandry, [piece]), full - data.catalog[piece].cost);
-    assert(E.nextPiece(data, ID.liandry, [], 1300).cost <= 1300);
-    assert(E.nextPiece(data, ID.liandry, [], full).finishes);
-    assert.strictEqual(E.nextPiece(data, ID.liandry, [], 50), null);
-  },
 };
 for (const [name, run] of Object.entries(tests)) {
   try { run(); } catch (e) { console.error(`FAILED: ${name}\n${e.stack}`); process.exitCode = 1; }

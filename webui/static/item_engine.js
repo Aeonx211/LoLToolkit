@@ -302,45 +302,6 @@ const ItemEngine = (() => {
     return i ? UPGRADED_BOOTS[i] || i : null;
   };
 
-  // Gold still needed for an item, given components in the bag. Each owned component is used once.
-  function remainingCost(data, id, bag) {
-    const left = bag.slice();
-    const need = (node) => {
-      const i = left.indexOf(node.id);
-      if (i >= 0) { left.splice(i, 1); return 0; }
-      const recipe = node.from || [];
-      const combine = data.catalog[node.id].cost - sum(recipe.map((c) => data.catalog[c.id].cost));
-      return combine + sum(recipe.map(need));
-    };
-    return need({ id, from: data.catalog[id].from });
-  }
-
-  // The dearest missing piece of `id` the cash covers.
-  function nextPiece(data, id, bag, cash) {
-    if (remainingCost(data, id, bag) <= cash) return { id, name: data.catalog[id].name, cost: remainingCost(data, id, bag), finishes: true };
-    const left = bag.slice(), options = [];
-    const walk = (node) => {
-      for (const c of node.from || []) {
-        const i = left.indexOf(c.id);
-        if (i >= 0) { left.splice(i, 1); continue; }
-        options.push(c);
-        walk(c);
-      }
-    };
-    walk({ id, from: data.catalog[id].from });
-    return options.map((c) => ({ id: c.id, name: data.catalog[c.id].name, cost: componentCost(data, c, bag) }))
-      .filter((c) => c.cost <= cash).sort((a, b) => b.cost - a.cost)[0] || null;
-  }
-  function componentCost(data, node, bag) {
-    const left = bag.slice();
-    const need = (n) => data.catalog[n.id].cost - sum((n.from || []).map((c) => {
-      const i = left.indexOf(c.id);
-      if (i >= 0) { left.splice(i, 1); return data.catalog[c.id].cost; }
-      return data.catalog[c.id].cost - need(c);
-    }));
-    return need(node);
-  }
-
   // Full plan: what's owned, boots, and the best item for each slot still open (each pick assumes the ones before it).
   // opening: item ids to take first if they aren't owned yet (the player's fixed start).
   function plan(data, st, opening) {
@@ -359,8 +320,7 @@ const ItemEngine = (() => {
       path.push({ slot, pick, fixed: !!forced, ranked, options: ranked.filter((r) => r.id !== pick.id && r.rel >= JUDGEMENT.closeCall).slice(0, 3) });
       build.push(pick.id);
     }
-    const next = path[0] ? nextPiece(data, path[0].pick.id, st.me.items, st.me.cash) : null;
-    return { owned, boots, bootsRanked, path, next };
+    return { owned, boots, bootsRanked, path };
   }
 
   // The third slot over the whole game, as if the first two were the opening: one pick per stretch of minutes.
@@ -381,6 +341,6 @@ const ItemEngine = (() => {
     return out;
   }
 
-  return { ID, JUDGEMENT, UPGRADED_BOOTS, situation, evaluate, rank, plan, slotTimeline, remainingCost, nextPiece, ownedLegendaries, ownedBoots };
+  return { ID, JUDGEMENT, UPGRADED_BOOTS, situation, evaluate, rank, plan, slotTimeline, ownedLegendaries, ownedBoots };
 })();
 if (typeof module !== "undefined") module.exports = ItemEngine;
