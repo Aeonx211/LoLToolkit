@@ -310,3 +310,9 @@ main:has(> #tab-itempath.active) { max-width: 1440px; }
 .ip-scroll { overflow-x: auto; }
 .ip-table { border-collapse: collapse; min-width: 340px; }
 .ip-table th, .ip-table td { text-align: left; padding: 5px 18px 5px 0; border-bottom: 1px solid var(--border); font-variant-numeric: tabular-nums; }
+/* Item Path tables have to fit a phone without sideways scrolling. */
+@media (max-width: 480px) {
+  .ip-table { min-width: 0; }
+  .ip-table th, .ip-table td { padding: 5px 4px; font-size: 12.5px; }
+  .ip-table th, .ip-table td:first-child { white-space: normal; }
+}

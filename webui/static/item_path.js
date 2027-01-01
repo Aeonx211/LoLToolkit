@@ -341,6 +341,29 @@ function ipSources() {
 }
 
 // What the player's own games say, independent of the open match.
+// Items from the third on that I build much more or much less often than Emerald+ players do.
+function ipHabits() {
+  const ev = IP.data.evidence, later = (group) => {
+    const out = {};
+    for (const slot of ["3", "4", "5"]) for (const [id, c] of Object.entries((group || {})[slot] || {})) out[id] = (out[id] || [0, 0, 0]).map((v, n) => v + c[n]);
+    return out;
+  };
+  const mine = later(ev.mine), high = later(ev.high), count = (cells) => Object.values(cells).reduce((t, c) => t + c[0], 0), my = count(mine), their = count(high);
+  if (my < 30 || their < 100) return null;
+  const share = (cells, id, total) => (cells[id] || [0])[0] / total;
+  const rows = [...new Set([...Object.keys(mine), ...Object.keys(high)])].map((id) => ({ id: Number(id), me: share(mine, id, my), them: share(high, id, their), c: mine[id] }))
+    .filter((r) => Math.abs(r.me - r.them) >= 0.05).sort((x, y) => (y.me - y.them) - (x.me - x.them));
+  return h("div", { class: "card" }, h("h3", null, "Your habits against high-rank Lillias"),
+    h("p", { class: "muted ip-note" }, `Share of third, fourth and fifth items: yours from ${my}, theirs from ${their} by Emerald+ players. Only gaps of 5 points or more.`),
+    h("div", { class: "ip-scroll" }, h("table", { class: "ip-table" }, h("thead", null, h("tr", null, ["Item", "You", "Emerald+", "Your record"].map((t) => h("th", null, t)))),
+      h("tbody", null, rows.map((r) => {
+        const diff = r.c && Math.round((100 * (r.c[1] - r.c[2])) / r.c[0]);
+        return h("tr", null, h("td", null, ipLabel(r.id)), h("td", null, pct(r.me)), h("td", null, pct(r.them)),
+          h("td", { class: !r.c || r.c[0] < 8 ? "muted" : "" }, r.c ? `${r.c[1]}–${r.c[0] - r.c[1]} (${diff > 0 ? "+" : ""}${diff})` : "–"));
+      })))),
+    h("p", { class: "muted ip-note" }, "The number in brackets is points above or below the win chance your gold lead gave. You run above it with most items, so compare items with each other, not with zero."));
+}
+
 function ipLessons() {
   const ev = IP.data.evidence.mine["3"] || {}, groups = { "Ability power items": [0, 0, 0], "Jak'Sho": [0, 0, 0], "Magic resist only": [0, 0, 0], "Armor only": [0, 0, 0] };
   for (const [id, c] of Object.entries(ev)) {
@@ -365,7 +388,7 @@ function ipRender() {
   if (!IP.data) return;
   if (!IP.game) return fill(out, h("p", null, "No ranked Lillia games found for this account."));
   const scrolled = $(".ip-matches", out) ? $(".ip-matches", out).scrollTop : null;
-  fill(out, ipMatches(), ipTimeline(), h("div", { class: "ip-controls", id: "ip-controls" }), h("div", { id: "ip-body" }), ipSources(), ipLessons());
+  fill(out, ipMatches(), ipTimeline(), h("div", { class: "ip-controls", id: "ip-controls" }), h("div", { id: "ip-body" }), ipHabits(), ipLessons(), ipSources());
   // Keep the game list where it was; on first load, bring the open game into view.
   const list = $(".ip-matches", out), on = $(".ip-match.on", list);
   list.scrollTop = scrolled !== null ? scrolled : on.offsetTop - list.offsetTop - 60;
