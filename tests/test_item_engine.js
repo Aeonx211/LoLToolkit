@@ -63,6 +63,20 @@ const tests = {
     // Pinning what is already true changes nothing.
     assert.strictEqual(E.situation(data, g, 4, { me: 1, team: 1, enemies: { [zed]: { state: 1 } } }).w, E.situation(data, g, 4, {}).w);
   },
+  "the next choice follows the items really owned"() {
+    const choice = (items) => E.nextChoice(data, at(game(TEAMS.ad, { items })), open);
+    assert.deepStrictEqual([choice([]).slot, choice([]).first], [3, open]);
+    const swapped = choice([ID.liandry, ID.rylai]), rookern = (c) => c.ranked.find((r) => r.id === ID.kaenic).off;
+    assert.deepStrictEqual(swapped.first, [ID.liandry, ID.rylai]);
+    assert(rookern(choice(open)) > 0 && rookern(swapped) === 0, "health only adds damage through Riftmaker");
+    const fourth = choice([...open, ID.zhonya]);
+    assert(fourth.slot === 4 && !fourth.ranked.some((r) => r.id === ID.zhonya));
+    assert.strictEqual(choice([...open, ID.zhonya, ID.jaksho, ID.banshee]), null);
+    for (const items of [[], [ID.blackfire], open, [...open, ID.zhonya]]) { // both columns must agree
+      const c = choice(items), p = E.plan(data, at(game(TEAMS.ad, { items })), open).path.find((x) => x.slot === c.slot);
+      assert.strictEqual(p.pick.id, c.ranked[0].id);
+    }
+  },
   "the third-slot timeline follows a pick that stays on top"() {
     const g = game(TEAMS.ap), stretch = (p, n) => Array(n).fill(p.frames[0]);
     // Same five enemies throughout; from minute 4 they have only dealt physical damage.

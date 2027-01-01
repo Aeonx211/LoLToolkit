@@ -314,7 +314,7 @@ const ItemEngine = (() => {
     for (let slot = owned.length + 1; slot <= 5; slot++) {
       const ranked = rank(data, st, build, "item");
       if (!ranked.length) break;
-      const forced = owned.length < (opening || []).length && fixed.length ? ranked.find((r) => r.id === fixed[0]) : null;
+      const forced = slot <= (opening || []).length && fixed.length ? ranked.find((r) => r.id === fixed[0]) : null;
       const pick = forced || ranked[0];
       if (forced) fixed.shift();
       path.push({ slot, pick, fixed: !!forced, ranked, options: ranked.filter((r) => r.id !== pick.id && r.rel >= JUDGEMENT.closeCall).slice(0, 3) });
@@ -323,24 +323,35 @@ const ItemEngine = (() => {
     return { owned, boots, bootsRanked, path };
   }
 
-  // The third slot over the whole game, as if the first two were the opening: one pick per stretch of minutes.
+  // The item choice to compare right now: the next open slot with what's really owned, but never before the third. Until
+  // two items are done, the missing ones are assumed to be the opening. null when the build is full.
+  function nextChoice(data, st, opening) {
+    const owned = ownedLegendaries(data, st), slot = Math.max(3, owned.length + 1);
+    if (slot > 5) return null;
+    const boots = ownedBoots(data, st) || rank(data, st, owned, "boots")[0].id, first = owned.slice();
+    const fixed = (opening || []).filter((i) => !owned.includes(i) && data.catalog[i]);
+    while (first.length < 2) first.push(fixed.shift() || rank(data, st, first.concat(boots), "item")[0].id);
+    return { slot, owned: owned.length, first, ranked: rank(data, st, first.concat(boots), "item") };
+  }
+
+  // That choice over the whole game: one pick per stretch of minutes, starting afresh whenever an item is finished.
   function slotTimeline(data, game, whatIf, opening, from) {
     const out = [], minutes = [];
     for (let m = from; m < game.times.length; m++) {
-      const st = situation(data, game, m, whatIf), boots = ownedBoots(data, st);
-      minutes.push({ m, st, top: rank(data, st, opening.concat(boots || rank(data, st, opening, "boots")[0].id), "item") });
+      const st = situation(data, game, m, whatIf), choice = nextChoice(data, st, opening);
+      if (choice) minutes.push({ m, st, slot: choice.slot, top: choice.ranked });
     }
     // A new pick needs a clear margin, or to stay on top for a few minutes; a one-minute wobble doesn't count.
-    minutes.forEach(({ m, st, top }, n) => {
+    minutes.forEach(({ m, st, slot, top }, n) => {
       const ahead = minutes.slice(n, n + JUDGEMENT.switchMinutes);
-      const lasting = ahead.length === JUDGEMENT.switchMinutes && ahead.every((x) => x.top[0].id === top[0].id);
-      const last = out[out.length - 1], held = last && top.find((r) => r.id === last.pick.id);
+      const lasting = ahead.length === JUDGEMENT.switchMinutes && ahead.every((x) => x.slot === slot && x.top[0].id === top[0].id);
+      const last = out[out.length - 1], held = last && last.slot === slot && top.find((r) => r.id === last.pick.id);
       if (held && held.rel >= 1 - JUDGEMENT.switchMargin && (!lasting || held === top[0])) last.to = m;
-      else out.push({ from: m, to: m, pick: top[0], mix: st.mix, enemyMr: st.enemyMr, mine: st.mine, team: st.team });
+      else out.push({ from: m, to: m, slot, pick: top[0], mix: st.mix, enemyMr: st.enemyMr, mine: st.mine, team: st.team });
     });
     return out;
   }
 
-  return { ID, JUDGEMENT, UPGRADED_BOOTS, situation, evaluate, rank, plan, slotTimeline, ownedLegendaries, ownedBoots };
+  return { ID, JUDGEMENT, UPGRADED_BOOTS, situation, evaluate, rank, plan, nextChoice, slotTimeline, ownedLegendaries, ownedBoots };
 })();
 if (typeof module !== "undefined") module.exports = ItemEngine;
